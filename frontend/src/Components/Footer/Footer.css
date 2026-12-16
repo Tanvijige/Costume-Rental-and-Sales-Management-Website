@@ -1,0 +1,282 @@
+
+/* =====================================
+   MAIN FOOTER
+===================================== */
+
+.footer {
+  width: 100%;
+  background: #30251f;
+  color: #f5eee5;
+  padding: 65px 7% 0;
+  font-family: inherit;
+}
+
+
+/* =====================================
+   FOOTER CONTAINER
+===================================== */
+
+.footer-container {
+  max-width: 1400px;
+  margin: 0 auto;
+
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.2fr 1.5fr;
+
+  gap: 45px;
+  padding-bottom: 50px;
+}
+
+
+/* =====================================
+   BRAND SECTION
+===================================== */
+
+.footer-logo {
+  font-size: 30px;
+  font-weight: 750;
+  color: #f3d39b;
+  margin: 0 0 12px;
+}
+
+.footer-logo span {
+  color: #ffffff;
+}
+
+.footer-tagline {
+  color: #d9ad6c;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+.footer-description {
+  color: #d2c5b8;
+  font-size: 14px;
+  line-height: 1.8;
+  max-width: 310px;
+}
+
+
+/* =====================================
+   SOCIAL MEDIA
+===================================== */
+
+.footer-socials {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.footer-socials a {
+  width: 40px;
+  height: 40px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #f3d39b;
+  border: 1px solid #79634e;
+  border-radius: 50%;
+
+  transition: all 0.3s ease;
+}
+
+.footer-socials a:hover {
+  background: #d9ad6c;
+  color: #30251f;
+  border-color: #d9ad6c;
+  transform: translateY(-5px);
+}
+
+
+/* =====================================
+   FOOTER SECTIONS
+===================================== */
+
+.footer-section h3 {
+  font-size: 18px;
+  color: #f3d39b;
+  margin-bottom: 24px;
+  position: relative;
+}
+
+.footer-section h3::after {
+  content: "";
+
+  position: absolute;
+  width: 38px;
+  height: 2px;
+
+  background: #d9ad6c;
+
+  left: 0;
+  bottom: -9px;
+}
+
+.footer-section ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.footer-section li {
+  margin-bottom: 13px;
+}
+
+.footer-section li a,
+.footer-section li span {
+  color: #d2c5b8;
+  text-decoration: none;
+  font-size: 14px;
+
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  transition: all 0.3s ease;
+}
+
+.footer-section li a:hover {
+  color: #f3d39b;
+  transform: translateX(5px);
+}
+
+
+/* =====================================
+   CONTACT SECTION
+===================================== */
+
+.footer-contact .contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+  color: #d9ad6c;
+}
+
+.contact-item > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.contact-item a {
+  color: #d2c5b8;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+
+  transition: color 0.3s ease;
+}
+
+.contact-item a:hover {
+  color: #f3d39b;
+}
+
+.contact-item div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+
+/* =====================================
+   COPYRIGHT SECTION
+===================================== */
+
+.footer-bottom {
+  border-top: 1px solid #665447;
+
+  padding: 22px 0;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  color: #c7b5a3;
+  font-size: 13px;
+}
+
+.footer-bottom p {
+  margin: 0;
+}
+
+.footer-made {
+  color: #d9ad6c;
+}
+
+
+/* =====================================
+   TABLET RESPONSIVENESS
+===================================== */
+
+@media (max-width: 1024px) {
+
+  .footer-container {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 40px;
+  }
+
+}
+
+
+/* =====================================
+   MOBILE RESPONSIVENESS
+===================================== */
+
+@media (max-width: 600px) {
+
+  .footer {
+    padding: 45px 6% 0;
+  }
+
+  .footer-container {
+    grid-template-columns: 1fr;
+    gap: 35px;
+    padding-bottom: 35px;
+  }
+
+  .footer-logo {
+    font-size: 26px;
+  }
+
+  .footer-section h3 {
+    font-size: 17px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+    padding: 20px 0;
+  }
+
+}
+/* SOCIAL MEDIA ICONS */
+.instagram-icon {
+  font-size: 29px;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.facebook-icon {
+  font-family: Arial, sans-serif;
+  font-size: 23px;
+  font-weight: bold;
+}
+
+.arrow-icon {
+  font-size: 16px;
+}
+
+.contact-icon {
+  color: #d9ad6c;
+  font-size: 20px;
+  min-width: 20px;
+  text-align: center;
+}

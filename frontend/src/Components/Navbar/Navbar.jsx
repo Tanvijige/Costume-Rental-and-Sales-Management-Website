@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import "./Navbar.css";
-import logo from "../assets/kamdhenu-logo.png";
+import logo from "../../assets/kamdhenu-logo.png";
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
