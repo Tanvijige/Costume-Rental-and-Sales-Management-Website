@@ -1,0 +1,183 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.navbar {
+  width: 100%;
+  min-height: 85px;
+  padding: 12px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fffaf3;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+/* Logo */
+.navbar-logo img {
+  width: 180px;
+  height: 65px;
+  object-fit: contain;
+  display: block;
+}
+
+.navbar-logo p {
+  font-size: 10px;
+  color: #876b55;
+  letter-spacing: 1px;
+}
+.navbar-logo h2 {
+  font-size: 25px;
+  font-weight: 800;
+  color: #713b1e;
+}
+
+.navbar-logo h2 span {
+  color: #d18a28;
+}
+
+.navbar-logo p {
+  font-size: 10px;
+  color: #876b55;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+/* Logo */
+.navbar-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.navbar-logo img {
+  width: 180px;
+  height: 65px;
+  object-fit: contain;
+  display: block;
+}
+
+.navbar-logo p {
+  font-size: 10px;
+  color: #876b55;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+/* Navigation Links */
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: #493324;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: 0.3s;
+}
+
+.nav-links a:hover {
+  color: #d18a28;
+}
+
+/* Right Side Buttons */
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.cart-btn {
+  background: transparent;
+  border: none;
+  color: #713b1e;
+  cursor: pointer;
+}
+
+.login-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 25px;
+  background: #713b1e;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.login-btn:hover {
+  background: #d18a28;
+}
+
+/* Mobile Menu */
+
+.menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: #713b1e;
+  cursor: pointer;
+}
+
+/* Responsive Design */
+
+@media (max-width: 1000px) {
+
+  .nav-links {
+    gap: 15px;
+  }
+
+  .nav-links a {
+    font-size: 13px;
+  }
+
+}
+
+@media (max-width: 768px) {
+
+  .navbar {
+    padding: 12px 5%;
+  }
+
+  .menu-toggle {
+    display: block;
+  }
+
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 85px;
+    left: 0;
+    width: 100%;
+    padding: 25px;
+    background: #fffaf3;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.08);
+  }
+
+  .nav-links.active {
+    display: flex;
+  }
+
+  .nav-actions {
+    display: none;
+  }
+
+}
