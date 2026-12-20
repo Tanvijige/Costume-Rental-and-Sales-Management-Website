@@ -6,8 +6,10 @@ import {
   Routes,
   Route,
   useLocation,
+  Navigate,
 } from "react-router-dom";
 
+// Customer Components
 import Navbar from "./components/Navbar/Navbar";
 import Footer from "./components/Footer/Footer";
 import Home from "./components/Home/Home";
@@ -18,6 +20,11 @@ import Checkout from "./Components/Checkout/Checkout";
 import Cart from "./Components/Cart/Cart";
 import { CartProvider } from "./Components/Context/CartContext";
 
+//Admin
+
+import AdminLayout from "./Admin/Layout/AdminLayout";
+import Dashboard from "./Admin/Dashboard/Dashboard";
+import Bookings from "./Admin/Bookings/Bookings";
 // Handles scrolling to sections when URL hash changes
 function ScrollToSection() {
   const location = useLocation();
@@ -49,28 +56,61 @@ function ScrollToSection() {
   return null;
 }
 
+// Customer Website Layout
+function CustomerLayout() {
+  return (
+    <>
+      <Navbar />
+
+      <Routes>
+        <Route path="/" element={<Home />} />
+
+        <Route path="/costumes" element={<Costumes />} />
+
+        <Route path="/login" element={<Auth />} />
+
+        <Route path="/profile" element={<Profile />} />
+
+        <Route path="/cart" element={<Cart />} />
+
+        <Route path="/checkout" element={<Checkout />} />
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+
+      <Footer />
+    </>
+  );
+}
+
+// Main Application
 function App() {
   return (
     <CartProvider>
       <BrowserRouter>
+
         <ScrollToSection />
 
-        <Navbar />
-
         <Routes>
-          <Route path="/" element={<Home />} />
 
-          <Route path="/costumes" element={<Costumes />} />
+          {/* Customer Website */}
 
-          <Route path="/login" element={<Auth />} />
+          <Route path="/*" element={<CustomerLayout />} />
 
-          <Route path="/profile" element={<Profile />} />
+          {/* Admin Panel */}
 
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/admin" element={<AdminLayout />}>
+          <Route
+            index
+            element={<Navigate to="dashboard" replace />}
+          />
+
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="bookings" element={<Bookings />} />
+        </Route>
+
         </Routes>
 
-        <Footer />
       </BrowserRouter>
     </CartProvider>
   );
