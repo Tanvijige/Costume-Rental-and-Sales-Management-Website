@@ -1,0 +1,138 @@
+
+.categories-section {
+  width: 100%;
+  padding: 85px 6%;
+  background: #fffaf3;
+}
+
+.categories-container {
+  max-width: 1300px;
+  margin: 0 auto;
+}
+
+.categories-heading {
+  text-align: center;
+  max-width: 700px;
+  margin: 0 auto 50px;
+}
+
+.categories-label {
+  color: #b77932;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.categories-heading h2 {
+  font-size: 38px;
+  color: #33251d;
+  margin: 15px 0;
+  font-weight: 700;
+}
+
+.categories-heading h2 span {
+  color: #b77932;
+}
+
+.categories-heading p {
+  color: #766b63;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+.category-card {
+  position: relative;
+  height: 360px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #e9dfd2;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+  transition: transform 0.3s ease;
+}
+
+.category-card:hover {
+  transform: translateY(-7px);
+}
+
+.category-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.category-card:hover img {
+  transform: scale(1.08);
+}
+
+.category-content {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 30px 22px 24px;
+  color: white;
+  background: linear-gradient(
+    transparent,
+    rgba(0, 0, 0, 0.85)
+  );
+}
+
+.category-content h3 {
+  font-size: 22px;
+  margin-bottom: 9px;
+}
+
+.category-content p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 15px;
+  color: #f4e9df;
+}
+
+.category-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  color: #f4c27a;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.category-link:hover {
+  color: white;
+}
+
+@media (max-width: 992px) {
+  .categories-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .categories-section {
+    padding: 60px 5%;
+  }
+
+  .categories-heading h2 {
+    font-size: 29px;
+  }
+
+  .categories-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .category-card {
+    height: 340px;
+  }
+}

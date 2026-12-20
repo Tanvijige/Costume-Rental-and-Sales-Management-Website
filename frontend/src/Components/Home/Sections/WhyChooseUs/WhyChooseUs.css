@@ -1,0 +1,144 @@
+
+.why-section {
+  width: 100%;
+  padding: 90px 6%;
+  background: #fffaf3;
+}
+
+.why-container {
+  max-width: 1300px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 65px;
+  align-items: center;
+}
+
+/* Left Content */
+
+.why-left {
+  max-width: 470px;
+}
+
+.why-label {
+  color: #b77932;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.why-left h2 {
+  font-size: 40px;
+  line-height: 1.3;
+  color: #33251d;
+  margin: 18px 0;
+}
+
+.why-left h2 span {
+  color: #b77932;
+}
+
+.why-intro {
+  color: #766b63;
+  font-size: 16px;
+  line-height: 1.8;
+  margin-bottom: 28px;
+}
+
+.why-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #a66a2c;
+  color: #fff;
+  text-decoration: none;
+  padding: 13px 23px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.3s ease;
+}
+
+.why-cta:hover {
+  background: #80501f;
+  transform: translateY(-3px);
+}
+
+/* Benefits Grid */
+
+.why-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+}
+
+.why-card {
+  background: #ffffff;
+  padding: 30px 25px;
+  border: 1px solid #eee4d8;
+  border-radius: 12px;
+  transition: 0.3s ease;
+}
+
+.why-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 30px rgba(80, 50, 20, 0.09);
+  border-color: #d9b98e;
+}
+
+.why-icon {
+  width: 55px;
+  height: 55px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5e8d5;
+  color: #9b652e;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.why-card h3 {
+  font-size: 19px;
+  color: #33251d;
+  margin-bottom: 12px;
+}
+
+.why-card p {
+  font-size: 14px;
+  line-height: 1.8;
+  color: #766b63;
+  margin: 0;
+}
+
+/* Responsive Design */
+
+@media (max-width: 992px) {
+  .why-container {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .why-left {
+    max-width: 650px;
+  }
+}
+
+@media (max-width: 600px) {
+  .why-section {
+    padding: 60px 5%;
+  }
+
+  .why-left h2 {
+    font-size: 30px;
+  }
+
+  .why-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .why-card {
+    padding: 25px 20px;
+  }
+}

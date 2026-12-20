@@ -1,0 +1,513 @@
+
+/* =========================================
+   ABOUT SECTION
+========================================= */
+
+.about-section {
+  position: relative;
+  width: 100%;
+  padding: 100px 7%;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.about-container {
+  max-width: 1380px;
+  margin: 0 auto;
+
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  align-items: center;
+  gap: 95px;
+}
+
+/* =========================================
+   LEFT IMAGE
+========================================= */
+
+.about-visual {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+
+  animation: aboutFadeIn 0.9s ease both;
+}
+
+.about-image-frame {
+  position: relative;
+  width: 100%;
+  height: 540px;
+
+  padding: 10px;
+
+  background: #fffaf2;
+  border: 1px solid #e8d5b9;
+
+  border-radius: 10px 150px 10px 10px;
+
+  box-shadow: 0 20px 50px rgba(70, 42, 30, 0.10);
+
+  overflow: hidden;
+}
+
+.about-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  object-position: center;
+
+  border-radius: 5px 140px 5px 5px;
+
+  transition: transform 0.7s ease;
+}
+
+.about-image-frame:hover .about-image {
+  transform: scale(1.04);
+}
+
+/* =========================================
+   FLOATING CARD
+========================================= */
+
+.about-floating-card {
+  position: absolute;
+  z-index: 3;
+
+  left: -35px;
+  bottom: 40px;
+
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  padding: 18px 22px;
+
+  background: #ffffff;
+  border: 1px solid #eee0cf;
+  border-radius: 9px;
+
+  box-shadow: 0 12px 35px rgba(66, 42, 30, 0.13);
+
+  animation: aboutFloat 4s ease-in-out infinite;
+}
+
+.about-floating-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ffffff;
+  background: #a65c35;
+
+  border-radius: 50%;
+}
+
+.about-floating-card h4 {
+  color: #49312b;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 0 5px;
+}
+
+.about-floating-card p {
+  color: #89766c;
+  font-size: 11px;
+  margin: 0;
+}
+
+/* IMAGE DECORATION */
+
+.about-image-decoration {
+  position: absolute;
+  z-index: -1;
+
+  width: 120px;
+  height: 120px;
+
+  top: -25px;
+  right: -25px;
+
+  border: 1px solid #c49a58;
+  border-radius: 50%;
+}
+
+/* =========================================
+   RIGHT CONTENT
+========================================= */
+
+.about-content {
+  max-width: 620px;
+  animation: aboutFadeUp 0.9s ease both;
+}
+
+/* EYEBROW */
+
+.about-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  color: #a65b35;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+
+  margin-bottom: 23px;
+}
+
+.about-eyebrow-line {
+  width: 35px;
+  height: 2px;
+  background: #c49a58;
+}
+
+/* HEADING */
+
+.about-title {
+  color: #382321;
+
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(40px, 4.5vw, 57px);
+  font-weight: 700;
+  line-height: 1.2;
+
+  letter-spacing: -1.5px;
+
+  margin: 0 0 25px;
+}
+
+.about-title span {
+  color: #a64b35;
+  font-style: italic;
+}
+
+/* DESCRIPTION */
+
+.about-description {
+  color: #75645d;
+  font-size: 14px;
+  line-height: 1.9;
+  margin: 0 0 15px;
+}
+
+.about-description-secondary {
+  color: #88766e;
+  font-size: 13px;
+}
+
+/* =========================================
+   FEATURE HIGHLIGHTS
+========================================= */
+
+.about-features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px 18px;
+
+  margin: 30px 0;
+  padding: 25px 0;
+
+  border-top: 1px solid #eee3d8;
+  border-bottom: 1px solid #eee3d8;
+}
+
+.about-feature {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.about-feature-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #a65b35;
+  background: #f5eadd;
+
+  border-radius: 50%;
+}
+
+.about-feature h4 {
+  color: #49312b;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 5px;
+}
+
+.about-feature p {
+  color: #89776e;
+  font-size: 10px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* =========================================
+   EXPLORE BUTTON
+========================================= */
+
+.about-btn {
+  min-height: 52px;
+  padding: 0 23px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  color: #ffffff;
+  background: #853e35;
+
+  border: 1px solid #853e35;
+  border-radius: 6px;
+
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+
+  box-shadow: 0 7px 20px rgba(133, 62, 53, 0.14);
+
+  transition: all 0.3s ease;
+}
+
+.about-btn:hover {
+  background: #682e29;
+  border-color: #682e29;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(133, 62, 53, 0.20);
+}
+
+.about-btn svg {
+  transition: transform 0.3s ease;
+}
+
+.about-btn:hover svg {
+  transform: translateX(5px);
+}
+
+/* =========================================
+   BOTTOM NOTE
+========================================= */
+
+.about-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  margin-top: 22px;
+
+  color: #8b7163;
+  font-size: 11px;
+}
+
+.about-note svg {
+  color: #a65b35;
+  flex-shrink: 0;
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+@keyframes aboutFadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes aboutFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes aboutFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+/* =========================================
+   TABLET RESPONSIVE
+========================================= */
+
+@media (max-width: 1024px) {
+
+  .about-section {
+    padding: 80px 5%;
+  }
+
+  .about-container {
+    gap: 55px;
+  }
+
+  .about-image-frame {
+    height: 460px;
+  }
+
+  .about-title {
+    font-size: 45px;
+  }
+
+  .about-floating-card {
+    left: -18px;
+  }
+
+  .about-features {
+    gap: 18px 12px;
+  }
+}
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+
+  .about-section {
+    padding: 70px 6%;
+  }
+
+  .about-container {
+    grid-template-columns: 1fr;
+    gap: 55px;
+  }
+
+  .about-visual {
+    max-width: 500px;
+  }
+
+  .about-image-frame {
+    height: 450px;
+  }
+
+  .about-floating-card {
+    left: -8px;
+    bottom: 25px;
+  }
+
+  .about-content {
+    max-width: 100%;
+  }
+
+  .about-title {
+    font-size: clamp(39px, 8vw, 49px);
+  }
+
+  .about-description {
+    font-size: 13px;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+
+  .about-section {
+    padding: 60px 5%;
+  }
+
+  .about-container {
+    gap: 45px;
+  }
+
+  .about-image-frame {
+    height: 350px;
+    padding: 7px;
+    border-radius: 10px 100px 10px 10px;
+  }
+
+  .about-image {
+    border-radius: 5px 90px 5px 5px;
+  }
+
+  .about-floating-card {
+    padding: 12px 14px;
+    gap: 9px;
+  }
+
+  .about-floating-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .about-floating-card h4 {
+    font-size: 11px;
+  }
+
+  .about-floating-card p {
+    font-size: 10px;
+  }
+
+  .about-title {
+    font-size: 38px;
+  }
+
+  .about-eyebrow {
+    font-size: 10px;
+  }
+
+  .about-features {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .about-feature h4 {
+    font-size: 12px;
+  }
+
+  .about-feature p {
+    font-size: 11px;
+  }
+
+  .about-btn {
+    width: 100%;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .about-content,
+  .about-visual,
+  .about-floating-card {
+    animation: none;
+  }
+
+  .about-image,
+  .about-btn {
+    transition: none;
+  }
+}

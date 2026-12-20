@@ -6,70 +6,136 @@ import {
   X,
   ShoppingBag,
   UserRound,
-  ChevronDown
 } from "lucide-react";
+
+import { Link, NavLink } from "react-router-dom";
 
 import "./Navbar.css";
 import logo from "../../assets/kamdhenu-logo.png";
+
+import { useCart } from "../../Components/Context/CartContext";
+
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const closeMenu = () => setMenuOpen(false);
+  // Get cart count from CartContext
+  const { cartCount } = useCart();
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+  };
 
   return (
-
-    
     <nav className="navbar">
 
       {/* Logo */}
-      <div className="navbar-logo">
-     <img src={logo} alt="Kamdhenu Drama Logo" />
-
-      <p>Costumes • Culture • Celebration</p>
-    </div>
+      <Link
+        to="/"
+        className="navbar-logo"
+        onClick={closeMenu}
+      >
+        <img src={logo} alt="Kamdhenu Drama Logo" />
+        <p>Costumes • Culture • Celebration</p>
+      </Link>
 
       {/* Navigation Links */}
       <div className={`nav-links ${menuOpen ? "active" : ""}`}>
 
-        <a href="#home" onClick={closeMenu}>Home</a>
+        <NavLink
+          to="/"
+          end
+          onClick={closeMenu}
+          className={({ isActive }) =>
+            isActive ? "nav-link active-link" : "nav-link"
+          }
+        >
+          Home
+        </NavLink>
 
-        <a href="#costumes" onClick={closeMenu}>
+        <NavLink
+          to="/costumes"
+          onClick={closeMenu}
+          className={({ isActive }) =>
+            isActive ? "nav-link active-link" : "nav-link"
+          }
+        >
           Costumes
-        </a>
+        </NavLink>
 
-        <div className="dropdown">
-          <a href="#categories" onClick={closeMenu}>
-            Categories <ChevronDown size={15} />
-          </a>
-        </div>
+        <Link
+          to="/#categories"
+          className="nav-link"
+          onClick={closeMenu}
+        >
+          Categories
+        </Link>
 
-        <a href="#rent-buy" onClick={closeMenu}>Rent & Buy</a>
+        <Link
+          to="/#about"
+          className="nav-link"
+          onClick={closeMenu}
+        >
+          About Us
+        </Link>
 
-        <a href="#about" onClick={closeMenu}>About Us</a>
-
-        <a href="#contact" onClick={closeMenu}>Contact</a>
+        <Link
+          to="/#contact"
+          className="nav-link"
+          onClick={closeMenu}
+        >
+          Contact
+        </Link>
 
       </div>
 
       {/* Right Side Buttons */}
       <div className="nav-actions">
 
-        <button className="cart-btn" aria-label="Shopping bag">
+        {/* Shopping Cart */}
+        <Link
+          to="/cart"
+          className="cart-btn"
+          onClick={closeMenu}
+          aria-label={`Shopping cart, ${cartCount} items`}
+          title="Shopping Cart"
+        >
           <ShoppingBag size={20} />
-        </button>
 
-        <button className="login-btn">
+          {cartCount > 0 && (
+            <span className="cart-count">
+              {cartCount > 99 ? "99+" : cartCount}
+            </span>
+          )}
+        </Link>
+
+        {/* Login */}
+        <Link
+          to="/login"
+          className="login-btn"
+          onClick={closeMenu}
+        >
           <UserRound size={17} />
           Login
-        </button>
+        </Link>
+
+        {/* My Profile */}
+        <Link
+          to="/profile"
+          className="profile-btn"
+          onClick={closeMenu}
+        >
+          My Profile
+        </Link>
 
       </div>
 
       {/* Mobile Menu Button */}
       <button
+        type="button"
         className="menu-toggle"
-        onClick={() => setMenuOpen(!menuOpen)}
-        aria-label="Toggle navigation"
+        onClick={() => setMenuOpen((prev) => !prev)}
+        aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+        aria-expanded={menuOpen}
       >
         {menuOpen ? <X size={26} /> : <Menu size={26} />}
       </button>

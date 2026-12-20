@@ -1,0 +1,220 @@
+
+.how-section {
+  padding: 90px 7%;
+  background: #fffaf3;
+}
+
+.how-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.how-heading,
+.how-options-heading {
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto 55px;
+}
+
+.how-label {
+  display: inline-block;
+  color: #a66a2c;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+}
+
+.how-heading h2,
+.how-options-heading h2 {
+  color: #33251d;
+  font-size: clamp(30px, 4vw, 43px);
+  margin: 0 0 15px;
+}
+
+.how-heading h2 span,
+.how-options-heading h2 span {
+  color: #b77932;
+}
+
+.how-heading p,
+.how-options-heading p {
+  color: #766b63;
+  font-size: 15px;
+  line-height: 1.8;
+  margin: 0;
+}
+
+/* Steps */
+
+.how-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 22px;
+  margin-bottom: 90px;
+}
+
+.how-step {
+  background: #ffffff;
+  border: 1px solid #eee4d8;
+  border-radius: 15px;
+  padding: 25px 22px;
+  transition: 0.3s ease;
+}
+
+.how-step:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 30px rgba(70, 48, 28, 0.09);
+  border-color: #d9b17c;
+}
+
+.how-step-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.how-number {
+  color: #b77932;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.how-step-icon,
+.how-option-icon {
+  width: 53px;
+  height: 53px;
+  border-radius: 13px;
+  background: #f8eee0;
+  color: #a66a2c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.how-step h3,
+.how-option-card h3 {
+  color: #33251d;
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+
+.how-step p,
+.how-option-card p {
+  color: #766b63;
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 0;
+}
+
+/* Rent and Buy */
+
+.how-options-heading {
+  margin-bottom: 35px;
+}
+
+.how-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 25px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.how-option-card {
+  background: #ffffff;
+  border: 1px solid #eee4d8;
+  border-radius: 17px;
+  padding: 32px;
+  transition: 0.3s ease;
+}
+
+.how-option-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 30px rgba(70, 48, 28, 0.09);
+}
+
+.how-option-icon {
+  margin-bottom: 20px;
+}
+
+.how-option-card h3 {
+  font-size: 21px;
+}
+
+.how-option-card ul {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0;
+}
+
+.how-option-card li {
+  position: relative;
+  padding-left: 23px;
+  margin-bottom: 12px;
+  color: #5f554e;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.how-option-card li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: #a66a2c;
+  font-weight: 700;
+}
+
+.how-option-card a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #a66a2c;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  margin-top: 5px;
+}
+
+.how-option-card a:hover {
+  color: #70451f;
+}
+
+.how-note {
+  text-align: center;
+  color: #85776b;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 30px auto 0;
+  max-width: 750px;
+}
+
+/* Responsive */
+
+@media (max-width: 992px) {
+  .how-steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .how-section {
+    padding: 65px 5%;
+  }
+
+  .how-steps,
+  .how-options {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  .how-steps {
+    margin-bottom: 65px;
+  }
+
+  .how-step,
+  .how-option-card {
+    padding: 23px;
+  }
+}

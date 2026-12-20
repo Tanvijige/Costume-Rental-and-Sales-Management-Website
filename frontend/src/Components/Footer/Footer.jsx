@@ -1,6 +1,7 @@
 
 import React from "react";
 import "./Footer.css";
+import { Link } from "react-router-dom";
 
 const Footer = () => {
   const services = [
@@ -12,14 +13,14 @@ const Footer = () => {
     "Traditional & Cultural Costumes",
   ];
 
-  const quickLinks = [
-    { name: "Home", path: "#home" },
-    { name: "Costumes", path: "#costumes" },
-    { name: "Categories", path: "#categories" },
-    { name: "Rent / Buy", path: "#rent-buy" },
-    { name: "About Us", path: "#about" },
-    { name: "Contact", path: "#contact" },
-  ];
+const quickLinks = [
+  { name: "Home", path: "/" },
+  { name: "Costumes", path: "/costumes" },
+  { name: "Categories", path: "/#categories" },
+  { name: "Rent / Buy", path: "/costumes" },
+  { name: "About Us", path: "/#about" },
+  { name: "Contact", path: "/#contact" },
+];
 
   const phoneNumbers = [
     {
@@ -88,10 +89,10 @@ const Footer = () => {
           <ul>
             {quickLinks.map((link) => (
               <li key={link.name}>
-                <a href={link.path}>
+                <Link to={link.path}>
                   {link.name}
                   <span className="arrow-icon">↗</span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
