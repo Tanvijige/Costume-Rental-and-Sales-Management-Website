@@ -607,3 +607,30 @@
     height: 60px;
   }
 }
+
+.profile-cancel-booking-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: 1px solid #dc6464;
+  border-radius: 8px;
+  background: #fff;
+  color: #c03939;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.profile-cancel-booking-btn:hover {
+  background: #fff0f0;
+  border-color: #c03939;
+}
+
+@media (max-width: 600px) {
+  .profile-cancel-booking-btn {
+    width: 100%;
+  }
+}

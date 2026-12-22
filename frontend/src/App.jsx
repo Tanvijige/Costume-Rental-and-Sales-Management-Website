@@ -14,18 +14,21 @@ import Navbar from "./components/Navbar/Navbar";
 import Footer from "./components/Footer/Footer";
 import Home from "./components/Home/Home";
 import Costumes from "./Components/Costumes/Costumes";
+import CostumeDetails from "./Components/Costumes/CostumeDetails";
 import Auth from "./Components/Auth/Auth";
 import Profile from "./Components/Profile/Profile";
 import Checkout from "./Components/Checkout/Checkout";
 import Cart from "./Components/Cart/Cart";
 import { CartProvider } from "./Components/Context/CartContext";
 
-//Admin
-
+// Admin Components
 import AdminLayout from "./Admin/Layout/AdminLayout";
 import Dashboard from "./Admin/Dashboard/Dashboard";
 import Bookings from "./Admin/Bookings/Bookings";
-// Handles scrolling to sections when URL hash changes
+import AdminCostumes from "./Admin/Costumes/Costumes";
+import Categories from "./Admin/Categories/Categories";
+import Inventory from "./Admin/Inventory/Inventory";
+// Handles scrolling when the URL changes.
 function ScrollToSection() {
   const location = useLocation();
 
@@ -67,6 +70,11 @@ function CustomerLayout() {
 
         <Route path="/costumes" element={<Costumes />} />
 
+        <Route
+          path="/costumes/:id"
+          element={<CostumeDetails />}
+        />
+
         <Route path="/login" element={<Auth />} />
 
         <Route path="/profile" element={<Profile />} />
@@ -88,29 +96,22 @@ function App() {
   return (
     <CartProvider>
       <BrowserRouter>
-
         <ScrollToSection />
 
         <Routes>
-
           {/* Customer Website */}
-
           <Route path="/*" element={<CustomerLayout />} />
 
           {/* Admin Panel */}
-
           <Route path="/admin" element={<AdminLayout />}>
-          <Route
-            index
-            element={<Navigate to="dashboard" replace />}
-          />
-
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="bookings" element={<Bookings />} />
-        </Route>
-
+            <Route index element={<Navigate to="dashboard" replace />}  />
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="bookings" element={<Bookings />} />
+            <Route path="costumes" element={<AdminCostumes />} />
+             <Route path="categories" element={<Categories />} />
+             <Route path="inventory" element={<Inventory />} />
+          </Route>
         </Routes>
-
       </BrowserRouter>
     </CartProvider>
   );

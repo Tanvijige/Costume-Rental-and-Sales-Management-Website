@@ -1,140 +1,147 @@
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+
 import "./Costumes.css";
 
 import CostumeCard from "./Components/CostumeCard";
 import FilterBar from "./Components/FilterBar";
 import EnquiryForm from "./Components/EnquiryForm";
 
-// Sample costume data.
-// Later, this data will come from the Admin Panel and database.
+import {
+  getCostumes,
+  COSTUMES_UPDATED,
+} from "../../services/costumeService";
 
-const costumeList = [
-  {
-    id: 1,
-    name: "Shivaji Maharaj",
-    category: "Historical",
-    rentPrice: 400,
-    salePrice: 1200,
-    availableQuantity: 120,
-    ageGroup: "5–12 years",
-    icon: "👑",
-    isRentAvailable: true,
-    isSaleAvailable: true,
-  },
-  {
-    id: 2,
-    name: "Lord Krishna",
-    category: "Mythological",
-    rentPrice: 350,
-    salePrice: 950,
-    availableQuantity: 80,
-    ageGroup: "4–12 years",
-    icon: "🦚",
-    isRentAvailable: true,
-    isSaleAvailable: true,
-  },
-  {
-    id: 3,
-    name: "Bharatanatyam",
-    category: "Dance",
-    rentPrice: 500,
-    salePrice: 1500,
-    availableQuantity: 45,
-    ageGroup: "6–15 years",
-    icon: "💃",
-    isRentAvailable: true,
-    isSaleAvailable: true,
-  },
-  {
-    id: 4,
-    name: "Garba / Dandiya",
-    category: "Traditional",
-    rentPrice: 450,
-    salePrice: 1100,
-    availableQuantity: 65,
-    ageGroup: "5–15 years",
-    icon: "✨",
-    isRentAvailable: true,
-    isSaleAvailable: true,
-  },
-  {
-    id: 5,
-    name: "Maharani",
-    category: "Historical",
-    rentPrice: 400,
-    salePrice: 1300,
-    availableQuantity: 30,
-    ageGroup: "5–12 years",
-    icon: "👸",
-    isRentAvailable: true,
-    isSaleAvailable: true,
-  },
-  {
-    id: 6,
-    name: "Radha",
-    category: "Mythological",
-    rentPrice: 350,
-    salePrice: 1000,
-    availableQuantity: 55,
-    ageGroup: "4–12 years",
-    icon: "🌸",
-    isRentAvailable: true,
-    isSaleAvailable: true,
-  },
-  {
-    id: 7,
-    name: "Freedom Fighter",
-    category: "Historical",
-    rentPrice: 300,
-    salePrice: 900,
-    availableQuantity: 40,
-    ageGroup: "5–14 years",
-    icon: "🇮🇳",
-    isRentAvailable: true,
-    isSaleAvailable: true,
-  },
-  {
-    id: 8,
-    name: "Fancy Dress",
-    category: "Fancy Dress",
-    rentPrice: 250,
-    salePrice: 700,
-    availableQuantity: 35,
-    ageGroup: "3–10 years",
-    icon: "🎭",
-    isRentAvailable: true,
-    isSaleAvailable: true,
-  },
-];
-
-const categories = [
-  "All",
-  "Historical",
-  "Mythological",
-  "Traditional",
-  "Dance",
-  "Fancy Dress",
-];
+import {
+  getCategories,
+  CATEGORIES_UPDATED_EVENT,
+} from "../../services/categoryService";
 
 function Costumes() {
-  // Search and filter states
+  // Read category from URL.
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const categoryFromUrl = searchParams.get("category");
+
+  const [costumeList, setCostumeList] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Dynamic categories from Admin.
+  const [adminCategories, setAdminCategories] = useState([]);
+
+  // Search and filter states.
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+
+  const [selectedCategory, setSelectedCategory] = useState(
+    categoryFromUrl || "All"
+  );
+
   const [selectedType, setSelectedType] = useState("All");
 
-  // Enquiry modal state
+  // Enquiry modal state.
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
 
-  // Filter costumes
+  // Sync selected category whenever URL changes.
+  useEffect(() => {
+    setSelectedCategory(categoryFromUrl || "All");
+  }, [categoryFromUrl]);
+
+  // Load costumes from shared service.
+  useEffect(() => {
+    const loadCostumes = async () => {
+      try {
+        const costumes = await getCostumes();
+        setCostumeList(costumes);
+      } catch (error) {
+        console.error("Unable to load costumes:", error);
+        setCostumeList([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadCostumes();
+
+    // Refresh if Admin changes costumes in the same tab.
+    window.addEventListener(COSTUMES_UPDATED, loadCostumes);
+
+    // Refresh if localStorage changes in another browser tab.
+    window.addEventListener("storage", loadCostumes);
+
+    return () => {
+      window.removeEventListener(COSTUMES_UPDATED, loadCostumes);
+      window.removeEventListener("storage", loadCostumes);
+    };
+  }, []);
+
+  // Load categories created in Admin.
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const data = await getCategories();
+        setAdminCategories(data);
+      } catch (error) {
+        console.error("Unable to load categories:", error);
+        setAdminCategories([]);
+      }
+    };
+
+    loadCategories();
+
+    // Refresh when Admin adds, edits, or deletes a category.
+    window.addEventListener(
+      CATEGORIES_UPDATED_EVENT,
+      loadCategories
+    );
+
+    window.addEventListener("storage", loadCategories);
+
+    return () => {
+      window.removeEventListener(
+        CATEGORIES_UPDATED_EVENT,
+        loadCategories
+      );
+
+      window.removeEventListener("storage", loadCategories);
+    };
+  }, []);
+
+  // Combine Admin categories with categories already used by costumes.
+  const categories = useMemo(() => {
+    const availableCategories = costumeList
+      .map((costume) => costume.category)
+      .filter(Boolean);
+
+    const allCategories = [
+      ...adminCategories,
+      ...availableCategories,
+    ];
+
+    // Remove duplicate category names.
+    const uniqueCategories = [
+      ...new Map(
+        allCategories.map((category) => [
+          category.toLowerCase(),
+          category,
+        ])
+      ).values(),
+    ];
+
+    return ["All", ...uniqueCategories];
+  }, [adminCategories, costumeList]);
+
+  // Filter costumes.
   const filteredCostumes = useMemo(() => {
     return costumeList.filter((costume) => {
-      const matchesSearch =
-        costume.name.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = costume.name
+        ?.toLowerCase()
+        .includes(searchTerm.toLowerCase());
 
       const matchesCategory =
         selectedCategory === "All" ||
-        costume.category === selectedCategory;
+        costume.category?.toLowerCase() ===
+          selectedCategory.toLowerCase();
 
       let matchesType = true;
 
@@ -149,9 +156,24 @@ function Costumes() {
 
       return matchesSearch && matchesCategory && matchesType;
     });
-  }, [searchTerm, selectedCategory, selectedType]);
+  }, [costumeList, searchTerm, selectedCategory, selectedType]);
 
-  // Open enquiry form
+  // Update category filter and URL.
+  const handleCategoryChange = (category) => {
+    setSelectedCategory(category);
+
+    const newParams = new URLSearchParams(searchParams);
+
+    if (category === "All") {
+      newParams.delete("category");
+    } else {
+      newParams.set("category", category);
+    }
+
+    setSearchParams(newParams);
+  };
+
+  // Open enquiry form.
   const handleEnquiry = (costume, type) => {
     setSelectedEnquiry({
       costume,
@@ -159,12 +181,12 @@ function Costumes() {
     });
   };
 
-  // Close enquiry form
+  // Close enquiry form.
   const handleCloseEnquiry = () => {
     setSelectedEnquiry(null);
   };
 
-  // Submit enquiry to WhatsApp
+  // Submit enquiry to WhatsApp.
   const handleSubmit = (formData) => {
     const enquiryMessage = `
 Hello Kamdhenu Drama!
@@ -191,8 +213,7 @@ Additional Message:
 ${formData.message || "No additional message"}
 `;
 
-    // Replace with your actual WhatsApp business number.
-    // Include country code, without + or spaces.
+    // Replace this with your actual WhatsApp business number.
     const whatsappNumber = "91XXXXXXXXXX";
 
     const whatsappURL = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
@@ -205,7 +226,7 @@ ${formData.message || "No additional message"}
   return (
     <div className="costumes-page">
 
-      {/* ================= HERO SECTION ================= */}
+      {/* HERO SECTION */}
 
       <section className="costumes-hero">
         <div className="costumes-hero-content">
@@ -231,7 +252,7 @@ ${formData.message || "No additional message"}
         </div>
       </section>
 
-      {/* ================= COSTUME COLLECTION ================= */}
+      {/* COSTUME COLLECTION */}
 
       <section
         className="costume-collection"
@@ -250,43 +271,53 @@ ${formData.message || "No additional message"}
 
         </div>
 
-        {/* Search and Filters */}
+        {/* SEARCH AND FILTERS */}
 
         <FilterBar
           searchTerm={searchTerm}
           setSearchTerm={setSearchTerm}
           selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
+          setSelectedCategory={handleCategoryChange}
           selectedType={selectedType}
           setSelectedType={setSelectedType}
           categories={categories}
         />
 
-        {/* Costume Cards */}
+        {/* LOADING STATE */}
 
-        <div className="costume-grid">
-
-          {filteredCostumes.map((costume) => (
-            <CostumeCard
-              key={costume.id}
-              costume={costume}
-              onEnquire={handleEnquiry}
-            />
-          ))}
-
-        </div>
-
-        {/* No Results */}
-
-        {filteredCostumes.length === 0 && (
+        {loading ? (
           <p className="no-costumes">
-            No costumes found. Try another search or category.
+            Loading costumes...
           </p>
+        ) : (
+          <>
+            {/* COSTUME CARDS */}
+
+            <div className="costume-grid">
+
+              {filteredCostumes.map((costume) => (
+                <CostumeCard
+                  key={costume.id}
+                  costume={costume}
+                  onEnquire={handleEnquiry}
+                />
+              ))}
+
+            </div>
+
+            {/* NO RESULTS */}
+
+            {filteredCostumes.length === 0 && (
+              <p className="no-costumes">
+                No costumes found. Try another search or category.
+              </p>
+            )}
+          </>
         )}
 
       </section>
 
-      {/* ================= ENQUIRY FORM MODAL ================= */}
+      {/* ENQUIRY FORM MODAL */}
 
       {selectedEnquiry && (
         <div

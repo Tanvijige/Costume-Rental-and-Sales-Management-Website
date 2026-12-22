@@ -22,15 +22,17 @@ import {
   UserRound,
   LogOut,
   ChevronRight,
+  Tags,
 } from "lucide-react";
 
 import "./AdminLayout.css";
-import Dashboard from "../Dashboard/Dashboard";
+
 function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navigate = useNavigate();
 
+  // Admin Sidebar Navigation
   const menuItems = [
     {
       title: "Dashboard",
@@ -46,6 +48,11 @@ function AdminLayout() {
       title: "Costumes",
       path: "/admin/costumes",
       icon: Shirt,
+    },
+    {
+      title: "Categories",
+      path: "/admin/categories",
+      icon: Tags,
     },
     {
       title: "Inventory",
@@ -74,6 +81,7 @@ function AdminLayout() {
     },
   ];
 
+  // Logout / Back to Website
   const handleLogout = () => {
     const confirmLogout = window.confirm(
       "Are you sure you want to leave the Admin Panel?"
@@ -122,6 +130,7 @@ function AdminLayout() {
           <button
             className="admin-close-sidebar"
             onClick={() => setSidebarOpen(false)}
+            aria-label="Close sidebar"
           >
             <X size={21} />
           </button>
@@ -202,6 +211,7 @@ function AdminLayout() {
             <button
               className="admin-menu-toggle"
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open sidebar"
             >
               <Menu size={23} />
             </button>

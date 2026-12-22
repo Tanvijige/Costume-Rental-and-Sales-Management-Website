@@ -135,3 +135,91 @@
 .costume-buy-btn:hover {
   background: #d6a34e;
 }
+
+/* Enquiry Modal */
+
+.costume-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(25, 18, 14, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.costume-enquiry-modal {
+  width: 100%;
+  max-width: 760px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 65px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 550px) {
+  .costume-modal-overlay {
+    padding: 10px;
+  }
+
+  .costume-enquiry-modal {
+    max-height: 94vh;
+  }
+}
+
+/* =====================================
+   ENQUIRE ABOUT COSTUME BUTTON
+===================================== */
+
+.costume-enquire-btn {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 11px 16px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  background: #fff;
+  color: #76502f;
+
+  border: 1.5px solid #a77a42;
+  border-radius: 8px;
+
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.costume-enquire-btn:hover {
+  background: #76502f;
+  color: #fff;
+  border-color: #76502f;
+  box-shadow: 0 4px 12px rgba(118, 80, 47, 0.18);
+  transform: translateY(-2px);
+}
+
+.costume-enquire-btn:active {
+  transform: translateY(0);
+}
+
+.costume-enquire-btn:focus-visible {
+  outline: 3px solid rgba(183, 138, 69, 0.3);
+  outline-offset: 3px;
+}
+
+/* Mobile */
+@media (max-width: 550px) {
+  .costume-enquire-btn {
+    min-height: 46px;
+    font-size: 13px;
+  }
+}

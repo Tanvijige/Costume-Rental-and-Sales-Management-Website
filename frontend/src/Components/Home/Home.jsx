@@ -3,7 +3,7 @@ import React from "react";
 import Hero from "./Sections/Hero/Hero";
 import About from "./Sections/About/About";
 import Categories from "./Sections/Categories/Categories";
-import FeaturedCostumes from "./Sections/FeaturedCostumes/FeaturedCostumes";
+// import FeaturedCostumes from "./Sections/FeaturedCostumes/FeaturedCostumes";
 import WhyChooseUs from "./Sections/WhyChooseUs/WhyChooseUs";
 import HowItWorks from "./Sections/HowItWorks/HowItWorks";
 import EnquiryBanner from "./Sections/EnquiryBanner/EnquiryBanner";
@@ -16,7 +16,7 @@ const Home = () => {
       <Hero />
       <About />
       <Categories />
-      <FeaturedCostumes />
+      {/* <FeaturedCostumes /> */}
       <WhyChooseUs />
       <HowItWorks />
       <EnquiryBanner />

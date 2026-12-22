@@ -17,9 +17,14 @@ import {
   Truck,
   ChevronDown,
   ChevronUp,
+  Ban,
 } from "lucide-react";
 
-import { getBookings } from "../../services/bookingService";
+import {
+  getBookings,
+  cancelBooking,
+} from "../../services/bookingService";
+
 import { getTrackingTimeline } from "../Orders/orderUtils";
 
 import "./Profile.css";
@@ -44,6 +49,12 @@ const statusLabels = {
   delivered: "Delivered",
   cancelled: "Cancelled",
 };
+
+// Customer cancellation allowed statuses
+const CANCELLATION_ALLOWED_STATUSES = [
+  "order_placed",
+  "confirmed",
+];
 
 function Profile() {
   const [activeTab, setActiveTab] = useState("profile");
@@ -120,6 +131,61 @@ function Profile() {
     );
   };
 
+  // Handle customer booking cancellation
+  const handleCancelBooking = (booking) => {
+    const currentStatus =
+      booking.deliveryTracking?.status || "order_placed";
+
+    // Check cancellation eligibility
+    if (
+      !CANCELLATION_ALLOWED_STATUSES.includes(currentStatus)
+    ) {
+      alert(
+        "Cancellation is not allowed after costume preparation starts."
+      );
+      return;
+    }
+
+    // Confirm cancellation
+    const confirmed = window.confirm(
+      `Are you sure you want to cancel booking ${booking.bookingId}?`
+    );
+
+    if (!confirmed) return;
+
+    // Get cancellation reason
+    const reason = window.prompt(
+      "Please enter your cancellation reason:"
+    );
+
+    if (reason === null) return;
+
+    if (!reason.trim()) {
+      alert("Please enter a cancellation reason.");
+      return;
+    }
+
+    // Update booking through booking service
+    const result = cancelBooking(
+      booking.bookingId,
+      reason.trim()
+    );
+
+    if (result.success) {
+      // Refresh bookings
+      loadBookings();
+
+      // Collapse tracking if this booking was expanded
+      setExpandedBooking((previous) =>
+        previous === booking.bookingId ? null : previous
+      );
+
+      alert("Your booking has been cancelled successfully.");
+    } else {
+      alert(result.message);
+    }
+  };
+
   // Profile sidebar menu
   const menuItems = [
     {
@@ -147,7 +213,7 @@ function Profile() {
   return (
     <div className="profile-page">
 
-      {/* Page Heading */}
+      {/* PAGE HEADING */}
 
       <div className="profile-heading">
         <h1>My Account</h1>
@@ -156,9 +222,7 @@ function Profile() {
 
       <div className="profile-layout">
 
-        {/* =========================
-            SIDEBAR
-        ========================= */}
+        {/* SIDEBAR */}
 
         <aside className="profile-sidebar">
 
@@ -191,7 +255,6 @@ function Profile() {
                   }}
                 >
                   <Icon size={19} />
-
                   <span>{item.label}</span>
                 </button>
               );
@@ -204,7 +267,6 @@ function Profile() {
               }
             >
               <LogOut size={19} />
-
               <span>Logout</span>
             </button>
 
@@ -212,15 +274,11 @@ function Profile() {
 
         </aside>
 
-        {/* =========================
-            MAIN CONTENT
-        ========================= */}
+        {/* MAIN CONTENT */}
 
         <main className="profile-content">
 
-          {/* =========================
-              MY PROFILE
-          ========================= */}
+          {/* MY PROFILE */}
 
           {activeTab === "profile" && (
 
@@ -230,7 +288,6 @@ function Profile() {
 
                 <div>
                   <h2>Personal Information</h2>
-
                   <p>Manage your personal details.</p>
                 </div>
 
@@ -263,7 +320,7 @@ function Profile() {
 
               <div className="profile-form">
 
-                {/* Full Name */}
+                {/* FULL NAME */}
 
                 <div className="profile-field">
 
@@ -284,7 +341,7 @@ function Profile() {
 
                 </div>
 
-                {/* Email */}
+                {/* EMAIL */}
 
                 <div className="profile-field">
 
@@ -306,7 +363,7 @@ function Profile() {
 
                 </div>
 
-                {/* Phone */}
+                {/* PHONE */}
 
                 <div className="profile-field">
 
@@ -328,7 +385,7 @@ function Profile() {
 
                 </div>
 
-                {/* Member Since */}
+                {/* MEMBER SINCE */}
 
                 <div className="profile-field">
 
@@ -365,9 +422,7 @@ function Profile() {
 
           )}
 
-          {/* =========================
-              MY ADDRESSES
-          ========================= */}
+          {/* MY ADDRESSES */}
 
           {activeTab === "addresses" && (
 
@@ -384,9 +439,7 @@ function Profile() {
 
           )}
 
-          {/* =========================
-              MY ORDERS
-          ========================= */}
+          {/* MY ORDERS */}
 
           {activeTab === "orders" && (
 
@@ -411,7 +464,7 @@ function Profile() {
 
               </div>
 
-              {/* No Orders */}
+              {/* NO ORDERS */}
 
               {bookings.length === 0 ? (
 
@@ -439,13 +492,19 @@ function Profile() {
                       booking.deliveryTracking?.status ||
                       "order_placed";
 
-                    // Generate all tracking stages
+                    // Generate tracking stages
                     const trackingTimeline =
                       getTrackingTimeline(booking);
 
-                    // Check whether tracking is expanded
+                    // Check expanded tracking
                     const isExpanded =
                       expandedBooking === booking.bookingId;
+
+                    // Check cancellation eligibility
+                    const canCancel =
+                      CANCELLATION_ALLOWED_STATUSES.includes(
+                        currentStatus
+                      );
 
                     return (
 
@@ -454,18 +513,13 @@ function Profile() {
                         key={booking.bookingId}
                       >
 
-                        {/* =========================
-                            BOOKING HEADER
-                        ========================= */}
+                        {/* BOOKING HEADER */}
 
                         <div className="profile-order-header">
 
                           <div>
-
                             <span>Booking ID</span>
-
                             <strong>{booking.bookingId}</strong>
-
                           </div>
 
                           <span className="profile-order-status">
@@ -474,9 +528,7 @@ function Profile() {
 
                         </div>
 
-                        {/* =========================
-                            BOOKING INFORMATION
-                        ========================= */}
+                        {/* BOOKING INFORMATION */}
 
                         <div className="profile-order-info">
 
@@ -507,9 +559,7 @@ function Profile() {
 
                         </div>
 
-                        {/* =========================
-                            ORDERED COSTUMES
-                        ========================= */}
+                        {/* ORDERED COSTUMES */}
 
                         <div className="profile-order-items">
 
@@ -554,9 +604,7 @@ function Profile() {
 
                         </div>
 
-                        {/* =========================
-                            BOOKING FOOTER
-                        ========================= */}
+                        {/* BOOKING FOOTER */}
 
                         <div className="profile-order-footer">
 
@@ -592,19 +640,57 @@ function Profile() {
 
                           </button>
 
+                          {/* CANCEL BOOKING BUTTON */}
+
+                          {canCancel && (
+
+                            <button
+                              type="button"
+                              className="profile-cancel-booking-btn"
+                              onClick={() =>
+                                handleCancelBooking(booking)
+                              }
+                            >
+                              <Ban size={17} />
+                              Cancel Booking
+                            </button>
+
+                          )}
+
                         </div>
 
-                        {/* =========================
-                            ORDER TRACKING
-                        ========================= */}
+                        {/* CANCELLATION INFORMATION */}
+
+                        {currentStatus === "cancelled" && (
+
+                          <div className="tracking-cancelled">
+
+                            <strong>Booking Cancelled</strong>
+
+                            <p>
+                              Reason:{" "}
+                              {booking.cancellation?.reason ||
+                                "Not provided"}
+                            </p>
+
+                            <small>
+                              Cancelled on:{" "}
+                              {formatDate(
+                                booking.cancellation?.cancelledAt
+                              )}
+                            </small>
+
+                          </div>
+
+                        )}
+
+                        {/* ORDER TRACKING */}
 
                         {isExpanded && (
 
                           <div className="profile-tracking-section">
 
                             <h3>Order Tracking</h3>
-
-                            {/* Cancelled Booking */}
 
                             {currentStatus === "cancelled" ? (
 
@@ -613,8 +699,6 @@ function Profile() {
                               </p>
 
                             ) : (
-
-                              /* Tracking Timeline */
 
                               <div className="profile-tracking-timeline">
 
@@ -625,13 +709,9 @@ function Profile() {
                                     key={event.status}
                                   >
 
-                                    {/* Timeline Marker */}
-
                                     <div className="tracking-event-marker">
                                       <span></span>
                                     </div>
-
-                                    {/* Timeline Details */}
 
                                     <div className="tracking-event-details">
 
@@ -652,8 +732,6 @@ function Profile() {
                                       </div>
 
                                       <p>{event.eventDescription}</p>
-
-                                      {/* Event Date and Time */}
 
                                       {event.timestamp && (
 
@@ -678,9 +756,7 @@ function Profile() {
 
                             )}
 
-                            {/* =========================
-                                COURIER DETAILS
-                            ========================= */}
+                            {/* COURIER DETAILS */}
 
                             {booking.deliveryTracking?.courier && (
 
@@ -695,19 +771,23 @@ function Profile() {
                                 </p>
 
                                 {booking.deliveryTracking.courier.trackingNumber && (
+
                                   <p>
                                     Tracking ID:{" "}
                                     {booking.deliveryTracking.courier.trackingNumber}
                                   </p>
+
                                 )}
 
                                 {booking.deliveryTracking.estimatedDelivery && (
+
                                   <p>
                                     Expected Delivery:{" "}
                                     {formatDate(
                                       booking.deliveryTracking.estimatedDelivery
                                     )}
                                   </p>
+
                                 )}
 
                                 {booking.deliveryTracking.courier.trackingUrl && (
@@ -746,9 +826,7 @@ function Profile() {
 
           )}
 
-          {/* =========================
-              ACCOUNT SETTINGS
-          ========================= */}
+          {/* ACCOUNT SETTINGS */}
 
           {activeTab === "settings" && (
 

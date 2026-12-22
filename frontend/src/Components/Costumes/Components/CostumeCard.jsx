@@ -1,131 +1,11 @@
-
-// import React from "react";
-// import {
-//   CalendarDays,
-//   ShoppingBag,
-//   ArrowRight,
-// } from "lucide-react";
-
-// import "./CostumeCard.css";
-
-// const CostumeCard = ({ costume, onEnquire }) => {
-//   if (!costume) return null;
-
-//   return (
-//     <article className="costume-card">
-
-//       {/* Costume Image */}
-//       <div className="costume-card-image">
-
-//         {costume.image ? (
-//           <img
-//             src={costume.image}
-//             alt={costume.name}
-//             loading="lazy"
-//           />
-//         ) : (
-//           <div className="costume-card-placeholder">
-//             {costume.icon || "🎭"}
-//           </div>
-//         )}
-
-//         {costume.category && (
-//           <span className="costume-card-category">
-//             {costume.category}
-//           </span>
-//         )}
-
-//       </div>
-
-//       {/* Costume Details */}
-//       <div className="costume-card-content">
-
-//         <h3>{costume.name}</h3>
-
-//         {costume.description && (
-//           <p className="costume-card-description">
-//             {costume.description}
-//           </p>
-//         )}
-
-//         <div className="costume-card-details">
-
-//           {costume.ageGroup && (
-//             <span>Age: {costume.ageGroup}</span>
-//           )}
-
-//           {costume.availableQuantity != null && (
-//             <span>
-//               Available: {costume.availableQuantity}
-//             </span>
-//           )}
-
-//         </div>
-
-//         {/* Rent and Buy Prices */}
-//         <div className="costume-card-price">
-
-//           {costume.isRentAvailable &&
-//             costume.rentPrice != null && (
-//               <div>
-//                 <small>Rent Price</small>
-//                 <strong>₹{costume.rentPrice}</strong>
-//               </div>
-//             )}
-
-//           {costume.isSaleAvailable &&
-//             costume.salePrice != null && (
-//               <div>
-//                 <small>Buy Price</small>
-//                 <strong>₹{costume.salePrice}</strong>
-//               </div>
-//             )}
-
-//         </div>
-
-//         {/* Rent and Buy Buttons */}
-//         <div className="costume-card-actions">
-
-//           {costume.isRentAvailable &&
-//             costume.rentPrice != null && (
-//               <button
-//                 type="button"
-//                 className="costume-rent-btn"
-//                 onClick={() => onEnquire?.(costume, "Rent")}
-//               >
-//                 <CalendarDays size={17} />
-//                 Rent
-//               </button>
-//             )}
-
-//           {costume.isSaleAvailable &&
-//             costume.salePrice != null && (
-//               <button
-//                 type="button"
-//                 className="costume-buy-btn"
-//                 onClick={() => onEnquire?.(costume, "Buy")}
-//               >
-//                 <ShoppingBag size={17} />
-//                 Buy
-//               </button>
-//             )}
-
-//         </div>
-
-//       </div>
-//     </article>
-//   );
-// };
-
-// export default CostumeCard;
-
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
   CalendarDays,
   ShoppingBag,
-  Plus,
   Check,
+  Eye,
 } from "lucide-react";
 
 import { useCart } from "../../Context/CartContext";
@@ -134,17 +14,25 @@ import "./CostumeCard.css";
 
 const CostumeCard = ({ costume, onEnquire }) => {
   const { addToCart } = useCart();
+  const navigate = useNavigate();
 
   const [addedMode, setAddedMode] = useState(null);
 
   if (!costume) return null;
 
-  // Convert existing costume data into cart format
+  // Use the main image, or the first gallery image.
+  const mainImage =
+    costume.image ||
+    costume.images?.[0] ||
+    "";
+
+  // Convert costume data into cart format.
   const getCartProduct = () => ({
     id: costume.id,
     name: costume.name,
     category: costume.category,
-    image: costume.image || "",
+    image: mainImage,
+    images: costume.images || [mainImage].filter(Boolean),
     rentalPrice: Number(costume.rentPrice || 0),
     sellingPrice: Number(costume.salePrice || 0),
     depositPerItem: Number(costume.rentPrice || 0),
@@ -154,7 +42,7 @@ const CostumeCard = ({ costume, onEnquire }) => {
     availableForBuy: costume.isSaleAvailable,
   });
 
-  // Add costume to cart
+  // Add costume to cart.
   const handleAddToCart = (mode) => {
     const product = getCartProduct();
 
@@ -167,21 +55,32 @@ const CostumeCard = ({ costume, onEnquire }) => {
 
     setAddedMode(mode);
 
-    // Reset button feedback
     setTimeout(() => {
       setAddedMode(null);
     }, 1500);
+  };
+
+  // Open costume details.
+  const handleViewDetails = () => {
+    navigate(`/costumes/${costume.id}`);
   };
 
   return (
     <article className="costume-card">
 
       {/* Costume Image */}
-      <div className="costume-card-image">
-
-        {costume.image ? (
+      <div
+        className="costume-card-image costume-card-image-clickable"
+        onClick={handleViewDetails}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") handleViewDetails();
+        }}
+      >
+        {mainImage ? (
           <img
-            src={costume.image}
+            src={mainImage}
             alt={costume.name}
             loading="lazy"
           />
@@ -197,6 +96,11 @@ const CostumeCard = ({ costume, onEnquire }) => {
           </span>
         )}
 
+        {costume.images?.length > 1 && (
+          <span className="costume-card-photo-count">
+            {costume.images.length} Photos
+          </span>
+        )}
       </div>
 
       {/* Costume Details */}
@@ -211,7 +115,6 @@ const CostumeCard = ({ costume, onEnquire }) => {
         )}
 
         <div className="costume-card-details">
-
           {costume.ageGroup && (
             <span>Age: {costume.ageGroup}</span>
           )}
@@ -221,74 +124,79 @@ const CostumeCard = ({ costume, onEnquire }) => {
               Available: {costume.availableQuantity}
             </span>
           )}
-
         </div>
 
-        {/* Rent and Buy Prices */}
+        {/* Prices */}
         <div className="costume-card-price">
 
-          {costume.isRentAvailable &&
-            costume.rentPrice != null && (
-              <div>
-                <small>Rent Price</small>
-                <strong>₹{costume.rentPrice}</strong>
-              </div>
-            )}
+          {costume.isRentAvailable && (
+            <div>
+              <small>Rent Price</small>
+              <strong>₹{costume.rentPrice}</strong>
+            </div>
+          )}
 
-          {costume.isSaleAvailable &&
-            costume.salePrice != null && (
-              <div>
-                <small>Buy Price</small>
-                <strong>₹{costume.salePrice}</strong>
-              </div>
-            )}
+          {costume.isSaleAvailable && (
+            <div>
+              <small>Buy Price</small>
+              <strong>₹{costume.salePrice}</strong>
+            </div>
+          )}
 
         </div>
+
+        {/* View Details */}
+        <button
+          type="button"
+          className="costume-view-details-btn"
+          onClick={handleViewDetails}
+        >
+          <Eye size={17} />
+          View Details
+        </button>
 
         {/* Rent and Buy Buttons */}
         <div className="costume-card-actions">
 
-          {costume.isRentAvailable &&
-            costume.rentPrice != null && (
-              <button
-                type="button"
-                className="costume-rent-btn"
-                onClick={() => handleAddToCart("rent")}
-              >
-                {addedMode === "rent" ? (
-                  <>
-                    <Check size={17} />
-                    Added
-                  </>
-                ) : (
-                  <>
-                    <CalendarDays size={17} />
-                    Add Rent
-                  </>
-                )}
-              </button>
-            )}
+          {costume.isRentAvailable && (
+            <button
+              type="button"
+              className="costume-rent-btn"
+              onClick={() => handleAddToCart("rent")}
+            >
+              {addedMode === "rent" ? (
+                <>
+                  <Check size={17} />
+                  Added
+                </>
+              ) : (
+                <>
+                  <CalendarDays size={17} />
+                  Add Rent
+                </>
+              )}
+            </button>
+          )}
 
-          {costume.isSaleAvailable &&
-            costume.salePrice != null && (
-              <button
-                type="button"
-                className="costume-buy-btn"
-                onClick={() => handleAddToCart("buy")}
-              >
-                {addedMode === "buy" ? (
-                  <>
-                    <Check size={17} />
-                    Added
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag size={17} />
-                    Add Buy
-                  </>
-                )}
-              </button>
-            )}
+          {costume.isSaleAvailable && (
+            <button
+              type="button"
+              className="costume-buy-btn"
+              onClick={() => handleAddToCart("buy")}
+            >
+              {addedMode === "buy" ? (
+                <>
+                  <Check size={17} />
+                  Added
+                </>
+              ) : (
+                <>
+                  <ShoppingBag size={17} />
+                  Add Buy
+                </>
+              )}
+            </button>
+          )}
 
         </div>
 
