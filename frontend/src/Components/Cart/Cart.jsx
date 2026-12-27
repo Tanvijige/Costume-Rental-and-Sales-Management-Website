@@ -31,7 +31,6 @@ function Cart() {
 
   const [deliveryZone, setDeliveryZone] = useState("local");
 
-  // Format amount in Indian Rupees
   const formatPrice = (amount) => {
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
@@ -40,13 +39,11 @@ function Cart() {
     }).format(amount || 0);
   };
 
-  // Calculate cart totals
   const totals = useMemo(
     () => calculateCartTotals(cartItems),
     [cartItems]
   );
 
-  // Calculate estimated shipping
   const shipping = useMemo(
     () =>
       calculateShipping(
@@ -54,21 +51,15 @@ function Cart() {
         totals.totalWeight,
         totals.totalQuantity
       ),
-    [
-      deliveryZone,
-      totals.totalWeight,
-      totals.totalQuantity,
-    ]
+    [deliveryZone, totals.totalWeight, totals.totalQuantity]
   );
 
-  // Calculate final amount
   const grandTotal = calculateGrandTotal({
     productSubtotal: totals.productSubtotal,
     refundableDeposit: totals.refundableDeposit,
     shipping,
   });
 
-  // Empty cart screen
   if (cartItems.length === 0) {
     return (
       <div className="cart-page">
@@ -78,15 +69,24 @@ function Cart() {
           <h2>Your Cart is Empty</h2>
 
           <p>
-            You haven't added any costumes to your cart yet.
+            You haven't added any costumes or accessories to your cart yet.
           </p>
 
-          <Link
-            to="/costumes"
-            className="continue-shopping-btn"
-          >
-            Explore Costumes
-          </Link>
+          <div className="empty-cart-actions">
+            <Link
+              to="/costumes"
+              className="continue-shopping-btn"
+            >
+              Explore Costumes
+            </Link>
+
+            <Link
+              to="/accessories"
+              className="continue-shopping-btn"
+            >
+              Explore Accessories
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -94,7 +94,6 @@ function Cart() {
 
   return (
     <div className="cart-page">
-
       <div className="cart-header">
         <h1>Shopping Cart</h1>
 
@@ -104,27 +103,25 @@ function Cart() {
       </div>
 
       <div className="cart-layout">
-
         {/* LEFT SECTION: CART ITEMS */}
         <div className="cart-items-section">
-
           {cartItems.map((item) => {
+            const itemType = item.itemType || "costume";
+            const comboId = item.comboId || null;
 
             const unitPrice =
               item.mode === "rent"
                 ? item.rentalPrice
                 : item.sellingPrice;
 
-            const itemSubtotal =
-              unitPrice * item.quantity;
+            const itemSubtotal = unitPrice * item.quantity;
 
             return (
               <div
                 className="cart-item"
-                key={`${item.id}-${item.mode}`}
+                key={`${itemType}-${item.id}-${item.mode}-${comboId || "standard"}`}
               >
-
-                {/* Costume Image */}
+                {/* Product Image */}
                 <div className="cart-item-image">
                   {item.image ? (
                     <img
@@ -133,13 +130,16 @@ function Cart() {
                     />
                   ) : (
                     <div className="cart-image-placeholder">
-                      🎭
+                      {itemType === "accessory" ? "💍" : "🎭"}
                     </div>
                   )}
                 </div>
 
-                {/* Costume Details */}
+                {/* Product Details */}
                 <div className="cart-item-details">
+                  <span className="cart-item-type">
+                    {itemType === "accessory" ? "Accessory" : "Costume"}
+                  </span>
 
                   <h3>{item.name}</h3>
 
@@ -147,9 +147,32 @@ function Cart() {
                     {item.category}
                   </p>
 
-                  <span
-                    className={`cart-mode ${item.mode}`}
-                  >
+                  {/* Combo Information */}
+                  {item.isCombo && (
+                    <div className="cart-combo-details">
+                      <strong>
+                        {item.comboName || "Selected Combo"}
+                      </strong>
+
+                      {item.includedAccessories?.length > 0 && (
+                        <div>
+                          <span>Included accessories:</span>
+
+                          <ul>
+                            {item.includedAccessories.map(
+                              (accessory, index) => (
+                                <li key={`${accessory}-${index}`}>
+                                  {accessory}
+                                </li>
+                              )
+                            )}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <span className={`cart-mode ${item.mode}`}>
                     {item.mode === "rent" ? "Rent" : "Buy"}
                   </span>
 
@@ -166,14 +189,15 @@ function Cart() {
 
                   {/* Quantity Controls */}
                   <div className="cart-quantity">
-
                     <button
                       type="button"
                       onClick={() =>
                         updateQuantity(
                           item.id,
                           item.mode,
-                          item.quantity - 1
+                          item.quantity - 1,
+                          itemType,
+                          comboId
                         )
                       }
                       disabled={item.quantity <= 1}
@@ -190,7 +214,9 @@ function Cart() {
                         updateQuantity(
                           item.id,
                           item.mode,
-                          item.quantity + 1
+                          item.quantity + 1,
+                          itemType,
+                          comboId
                         )
                       }
                       disabled={
@@ -200,7 +226,6 @@ function Cart() {
                     >
                       <Plus size={15} />
                     </button>
-
                   </div>
 
                   {/* Remove Item */}
@@ -208,32 +233,34 @@ function Cart() {
                     type="button"
                     className="remove-cart-item"
                     onClick={() =>
-                      removeFromCart(item.id, item.mode)
+                      removeFromCart(
+                        item.id,
+                        item.mode,
+                        itemType,
+                        comboId
+                      )
                     }
                   >
                     <Trash2 size={15} />
                     Remove
                   </button>
-
                 </div>
 
                 {/* Item Subtotal */}
                 <div className="cart-item-subtotal">
                   <span>Subtotal</span>
+
                   <strong>
                     {formatPrice(itemSubtotal)}
                   </strong>
                 </div>
-
               </div>
             );
           })}
-
         </div>
 
         {/* RIGHT SECTION: ORDER SUMMARY */}
         <div className="cart-summary">
-
           <h2>Order Summary</h2>
 
           <div className="summary-row">
@@ -261,7 +288,6 @@ function Cart() {
 
           {/* Delivery Zone */}
           <div className="delivery-section">
-
             <h3>
               <Truck size={18} />
               Delivery Location
@@ -278,17 +304,9 @@ function Cart() {
                 setDeliveryZone(event.target.value)
               }
             >
-              <option value="local">
-                Local
-              </option>
-
-              <option value="nearby">
-                Nearby City
-              </option>
-
-              <option value="other">
-                Other Location
-              </option>
+              <option value="local">Local</option>
+              <option value="nearby">Nearby City</option>
+              <option value="other">Other Location</option>
             </select>
 
             <p className="shipping-note">
@@ -296,7 +314,6 @@ function Cart() {
               Actual courier charges will be calculated
               after delivery details are provided.
             </p>
-
           </div>
 
           <div className="summary-row">
@@ -322,28 +339,34 @@ function Cart() {
             to the rental return and inspection policy.
           </p>
 
-          {/* Proceed to Checkout */}
           <button
-  type="button"
-  className="checkout-btn"
-  onClick={() =>
-    navigate("/checkout", {
-      state: { deliveryZone },
-    })
-  }
->
-  Proceed to Checkout
-</button>
-
-          <Link
-            to="/costumes"
-            className="continue-shopping-link"
+            type="button"
+            className="checkout-btn"
+            onClick={() =>
+              navigate("/checkout", {
+                state: { deliveryZone },
+              })
+            }
           >
-            Continue Shopping
-          </Link>
+            Proceed to Checkout
+          </button>
 
+          <div className="cart-continue-links">
+            <Link
+              to="/costumes"
+              className="continue-shopping-link"
+            >
+              Continue Shopping Costumes
+            </Link>
+
+            <Link
+              to="/accessories"
+              className="continue-shopping-link"
+            >
+              Continue Shopping Accessories
+            </Link>
+          </div>
         </div>
-
       </div>
     </div>
   );

@@ -1,7 +1,12 @@
 
-// Calculate rental, purchase and deposit totals
-export const calculateCartTotals = (cartItems) => {
+// Safely convert values into numbers
+const toNumber = (value) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+};
 
+// Calculate rental, purchase and deposit totals
+export const calculateCartTotals = (cartItems = []) => {
   let rentalSubtotal = 0;
   let purchaseSubtotal = 0;
   let refundableDeposit = 0;
@@ -10,27 +15,25 @@ export const calculateCartTotals = (cartItems) => {
   let totalQuantity = 0;
 
   cartItems.forEach((item) => {
+    const quantity = toNumber(item.quantity);
+    const weight = toNumber(item.weightKg);
 
-    totalQuantity += item.quantity;
-
-    totalWeight +=
-      item.weightKg * item.quantity;
+    totalQuantity += quantity;
+    totalWeight += weight * quantity;
 
     // Rental calculation
     if (item.mode === "rent") {
-
       rentalSubtotal +=
-        item.rentalPrice * item.quantity;
+        toNumber(item.rentalPrice) * quantity;
 
       refundableDeposit +=
-        item.depositPerItem * item.quantity;
+        toNumber(item.depositPerItem) * quantity;
     }
 
     // Purchase calculation
     if (item.mode === "buy") {
-
       purchaseSubtotal +=
-        item.sellingPrice * item.quantity;
+        toNumber(item.sellingPrice) * quantity;
     }
   });
 
@@ -46,20 +49,17 @@ export const calculateCartTotals = (cartItems) => {
   };
 };
 
-
 // Calculate demo shipping charges
 export const calculateShipping = (
   deliveryZone,
   totalWeight,
   totalQuantity
 ) => {
-
-  if (totalQuantity === 0) {
+  if (totalQuantity <= 0) {
     return 0;
   }
 
   const shippingRates = {
-
     local: {
       base: 40,
       perKg: 10,
@@ -83,7 +83,7 @@ export const calculateShipping = (
   }
 
   const weightCharge =
-    Math.ceil(totalWeight) * rate.perKg;
+    Math.ceil(toNumber(totalWeight)) * rate.perKg;
 
   // Additional charge for bulk orders
   const bulkCharge =
@@ -92,19 +92,17 @@ export const calculateShipping = (
   return rate.base + weightCharge + bulkCharge;
 };
 
-
 // Calculate final cart amount
 export const calculateGrandTotal = ({
-  productSubtotal,
-  refundableDeposit,
-  shipping,
+  productSubtotal = 0,
+  refundableDeposit = 0,
+  shipping = 0,
   discount = 0,
 }) => {
-
   return (
-    productSubtotal +
-    refundableDeposit +
-    shipping -
-    discount
+    toNumber(productSubtotal) +
+    toNumber(refundableDeposit) +
+    toNumber(shipping) -
+    toNumber(discount)
   );
 };

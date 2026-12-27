@@ -18,7 +18,6 @@ import { useCart } from "../../Components/Context/CartContext";
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Get cart count from CartContext
   const { cartCount } = useCart();
 
   const closeMenu = () => {
@@ -60,6 +59,16 @@ function Navbar() {
           }
         >
           Costumes
+        </NavLink>
+
+        <NavLink
+          to="/accessories"
+          onClick={closeMenu}
+          className={({ isActive }) =>
+            isActive ? "nav-link active-link" : "nav-link"
+          }
+        >
+          Accessories
         </NavLink>
 
         <Link

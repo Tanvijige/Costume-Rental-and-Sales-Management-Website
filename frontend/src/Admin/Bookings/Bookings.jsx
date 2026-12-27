@@ -23,8 +23,12 @@ import {
 } from "../../services/bookingService";
 
 import { getBookingInventoryStatus } from "../../services/inventoryService";
-
+import PaymentManagement from "./PaymentManagement";
 import "./Bookings.css";
+
+/* --------------------------------
+   GENERAL HELPERS
+--------------------------------- */
 
 const formatDate = (date) => {
   if (!date) return "Not specified";
@@ -65,6 +69,21 @@ const getCustomerName = (booking) =>
   booking.customerName ||
   "Customer";
 
+const getItemType = (item) => item?.itemType || "costume";
+
+const getLineId = (line) => {
+  const itemType = line.itemType || "costume";
+
+  return String(
+    itemType === "accessory"
+      ? line.accessoryId ?? line.id
+      : line.costumeId ?? line.id
+  );
+};
+
+const getLineKey = (line) =>
+  `${line.itemType || "costume"}:${getLineId(line)}`;
+
 const getBookingMode = (booking) => {
   const items = booking.items || [];
 
@@ -72,7 +91,10 @@ const getBookingMode = (booking) => {
     String(item.mode || item.bookingType || "").toLowerCase()
   );
 
-  if (modes.includes("rent") && modes.includes("buy")) return "Mixed";
+  if (modes.includes("rent") && modes.includes("buy")) {
+    return "Mixed";
+  }
+
   if (modes.includes("rent")) return "Rent";
   if (modes.includes("buy")) return "Buy";
 
@@ -80,7 +102,9 @@ const getBookingMode = (booking) => {
 };
 
 const getStatus = (booking) =>
-  booking.deliveryTracking?.status || booking.status || "order_placed";
+  booking.deliveryTracking?.status ||
+  booking.status ||
+  "order_placed";
 
 const statusLabels = {
   order_placed: "New Request",
@@ -103,6 +127,7 @@ const getCancellationDetails = (booking) => ({
     booking.cancellation?.reason ||
     booking.cancellationReason ||
     "No reason provided",
+
   cancelledAt:
     booking.cancellation?.cancelledAt ||
     booking.cancelledAt ||
@@ -115,11 +140,39 @@ const getAmount = (booking) =>
   booking.totalAmount ??
   0;
 
+const getItemMode = (item) =>
+  String(item.mode || item.bookingType || "rent").toLowerCase();
+
+const getItemName = (item) =>
+  item.name || item.title || "Item";
+
+const getIncludedAccessoryNames = (item) => {
+  const accessories = item.includedAccessories || [];
+
+  return accessories.map((accessory) => {
+    if (typeof accessory === "string") return accessory;
+
+    return accessory.name || accessory.title || "Accessory";
+  });
+};
+
+const getQuantity = (value) => {
+  const quantity = Number(value ?? 0);
+
+  return Number.isFinite(quantity) ? quantity : 0;
+};
+
+/* --------------------------------
+   BOOKINGS COMPONENT
+--------------------------------- */
+
 function Bookings() {
   const [bookings, setBookings] = useState(() => getBookings());
+
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+
   const [selectedBooking, setSelectedBooking] = useState(null);
 
   const [loadingAction, setLoadingAction] = useState(false);
@@ -128,6 +181,10 @@ function Bookings() {
 
   const [returnQuantities, setReturnQuantities] = useState({});
 
+  /* --------------------------------
+     REFRESH BOOKINGS
+  --------------------------------- */
+
   const refreshBookings = (bookingId = null) => {
     const latestBookings = getBookings();
 
@@ -135,7 +192,8 @@ function Bookings() {
 
     if (bookingId) {
       const updatedBooking = latestBookings.find(
-        (booking) => getBookingId(booking) === String(bookingId)
+        (booking) =>
+          getBookingId(booking) === String(bookingId)
       );
 
       setSelectedBooking(updatedBooking || null);
@@ -143,6 +201,10 @@ function Bookings() {
 
     return latestBookings;
   };
+
+  /* --------------------------------
+     FILTER BOOKINGS
+  --------------------------------- */
 
   const filteredBookings = useMemo(() => {
     return bookings.filter((booking) => {
@@ -183,7 +245,15 @@ function Bookings() {
     (booking) => getStatus(booking) === "confirmed"
   ).length;
 
-  const handleStatusUpdate = async (booking, newStatus, description) => {
+  /* --------------------------------
+     UPDATE BOOKING STATUS
+  --------------------------------- */
+
+  const handleStatusUpdate = async (
+    booking,
+    newStatus,
+    description
+  ) => {
     const bookingId = getBookingId(booking);
 
     setErrorMessage("");
@@ -191,19 +261,38 @@ function Bookings() {
     setLoadingAction(true);
 
     try {
-      await updateBookingStatus(bookingId, newStatus, description);
+      const result = await updateBookingStatus(
+        bookingId,
+        newStatus,
+        description
+      );
+
+      if (!result?.success) {
+        throw new Error(
+          result?.message ||
+            "Unable to update booking status."
+        );
+      }
 
       refreshBookings(bookingId);
 
       setSuccessMessage(
-        `Booking status updated to ${statusLabels[newStatus] || newStatus}.`
+        `Booking status updated to ${
+          statusLabels[newStatus] || newStatus
+        }.`
       );
     } catch (error) {
-      setErrorMessage(error.message || "Unable to update booking status.");
+      setErrorMessage(
+        error.message || "Unable to update booking status."
+      );
     } finally {
       setLoadingAction(false);
     }
   };
+
+  /* --------------------------------
+     HANDOVER
+  --------------------------------- */
 
   const handleHandover = async (booking) => {
     const bookingId = getBookingId(booking);
@@ -213,59 +302,96 @@ function Bookings() {
     setLoadingAction(true);
 
     try {
-      await handoverBookingInventory(bookingId);
+      const handoverResult =
+        await handoverBookingInventory(bookingId);
 
-      await updateBookingStatus(
+      if (!handoverResult?.success) {
+        throw new Error(
+          handoverResult?.message ||
+            "Unable to complete handover."
+        );
+      }
+
+      const statusResult = await updateBookingStatus(
         bookingId,
         "handed_over",
-        "Costumes handed over to the customer."
+        "Costumes and accessories handed over to the customer."
       );
+
+      if (!statusResult?.success) {
+        throw new Error(
+          statusResult?.message ||
+            "Unable to update handover status."
+        );
+      }
 
       refreshBookings(bookingId);
 
       setSuccessMessage(
-        "Handover completed. Inventory quantities have been updated."
+        "Handover completed. Costume and accessory inventory quantities have been updated."
       );
     } catch (error) {
-      setErrorMessage(error.message || "Unable to complete handover.");
+      setErrorMessage(
+        error.message || "Unable to complete handover."
+      );
+
       refreshBookings(bookingId);
     } finally {
       setLoadingAction(false);
     }
   };
 
-  const getInventoryTransaction = (booking) => {
-    return getBookingInventoryStatus(getBookingId(booking));
-  };
+  /* --------------------------------
+     INVENTORY TRANSACTION HELPERS
+  --------------------------------- */
+
+  const getInventoryTransaction = (booking) =>
+    getBookingInventoryStatus(getBookingId(booking));
 
   const getRentalLines = (booking) => {
     const transaction = getInventoryTransaction(booking);
 
-    return (transaction?.lines || []).filter(
-      (line) => line.mode === "rent"
-    );
+    return (transaction?.lines || [])
+      .map((line) => ({
+        ...line,
+        itemType: line.itemType || "costume",
+      }))
+      .filter((line) => line.mode === "rent");
   };
 
   const getOutstandingRentalLines = (booking) => {
     return getRentalLines(booking).filter(
       (line) =>
-        line.handedOverQuantity > line.returnedQuantity
+        getQuantity(line.handedOverQuantity) >
+        getQuantity(line.returnedQuantity)
     );
   };
 
+  /* --------------------------------
+     RETURN FORM
+  --------------------------------- */
+
   const openReturnForm = (booking) => {
     const transaction = getInventoryTransaction(booking);
-
     const initialValues = {};
 
     (transaction?.lines || [])
+      .map((line) => ({
+        ...line,
+        itemType: line.itemType || "costume",
+      }))
       .filter((line) => line.mode === "rent")
       .forEach((line) => {
         const outstanding =
-          line.handedOverQuantity - line.returnedQuantity;
+          getQuantity(line.handedOverQuantity) -
+          getQuantity(line.returnedQuantity);
 
-        initialValues[line.costumeId] = {
-          returnedQuantity: outstanding,
+        const key = getLineKey(line);
+
+        initialValues[key] = {
+          itemType: line.itemType,
+          id: getLineId(line),
+          returnedQuantity: Math.max(0, outstanding),
           damagedQuantity: 0,
           missingQuantity: 0,
         };
@@ -274,15 +400,94 @@ function Bookings() {
     setReturnQuantities(initialValues);
   };
 
-  const updateReturnQuantity = (costumeId, field, value) => {
+  const updateReturnQuantity = (key, field, value) => {
     setReturnQuantities((previous) => ({
       ...previous,
-      [costumeId]: {
-        ...previous[costumeId],
+      [key]: {
+        itemType: previous[key]?.itemType || "costume",
+        id: previous[key]?.id || "",
+        returnedQuantity:
+          previous[key]?.returnedQuantity ?? 0,
+        damagedQuantity:
+          previous[key]?.damagedQuantity ?? 0,
+        missingQuantity:
+          previous[key]?.missingQuantity ?? 0,
+        ...previous[key],
         [field]: value,
       },
     }));
   };
+
+  /* --------------------------------
+     GET RETURN ITEM NAME
+  --------------------------------- */
+
+  const getReturnItemLabel = (line) => {
+    const itemType = line.itemType || "costume";
+    const id = getLineId(line);
+
+    const bookingItems = selectedBooking?.items || [];
+
+    const directItem = bookingItems.find(
+      (item) =>
+        getItemType(item) === itemType &&
+        String(
+          item.id ?? item.costumeId ?? item.accessoryId
+        ) === id
+    );
+
+    if (directItem) {
+      return {
+        name: getItemName(directItem),
+        type:
+          itemType === "accessory"
+            ? "Accessory"
+            : "Costume",
+        id,
+      };
+    }
+
+    if (itemType === "accessory") {
+      for (const bookingItem of bookingItems) {
+        const includedAccessories =
+          bookingItem.includedAccessories || [];
+
+        const matchingAccessory = includedAccessories.find(
+          (accessory) =>
+            typeof accessory !== "string" &&
+            String(
+              accessory.id ??
+                accessory.accessoryId ??
+                accessory._id ??
+                ""
+            ) === id
+        );
+
+        if (matchingAccessory) {
+          return {
+            name:
+              matchingAccessory.name ||
+              matchingAccessory.title ||
+              "Accessory",
+            type: "Accessory",
+            id,
+          };
+        }
+      }
+    }
+
+    return {
+      name:
+        itemType === "accessory" ? "Accessory" : "Costume",
+      type:
+        itemType === "accessory" ? "Accessory" : "Costume",
+      id,
+    };
+  };
+
+  /* --------------------------------
+     SAVE RENTAL RETURN
+  --------------------------------- */
 
   const handleRentalReturn = async (booking) => {
     const bookingId = getBookingId(booking);
@@ -290,27 +495,48 @@ function Bookings() {
     setErrorMessage("");
     setSuccessMessage("");
 
-    const returnItems = Object.entries(returnQuantities)
-      .map(([costumeId, values]) => ({
-        costumeId,
-        returnedQuantity: Number(values.returnedQuantity || 0),
-        damagedQuantity: Number(values.damagedQuantity || 0),
-        missingQuantity: Number(values.missingQuantity || 0),
+    const returnItems = Object.values(returnQuantities)
+      .map((values) => ({
+        itemType: values.itemType || "costume",
+
+        ...(values.itemType === "accessory"
+          ? { accessoryId: values.id }
+          : { costumeId: values.id }),
+
+        returnedQuantity: Number(
+          values.returnedQuantity || 0
+        ),
+
+        damagedQuantity: Number(
+          values.damagedQuantity || 0
+        ),
+
+        missingQuantity: Number(
+          values.missingQuantity || 0
+        ),
       }))
       .filter((item) => item.returnedQuantity > 0);
 
     if (returnItems.length === 0) {
-      setErrorMessage("Enter at least one returned quantity.");
+      setErrorMessage(
+        "Enter at least one accounted-for quantity before saving."
+      );
       return;
     }
 
     for (const item of returnItems) {
       if (
+        !Number.isInteger(item.returnedQuantity) ||
+        !Number.isInteger(item.damagedQuantity) ||
+        !Number.isInteger(item.missingQuantity) ||
+        item.returnedQuantity < 0 ||
+        item.damagedQuantity < 0 ||
+        item.missingQuantity < 0 ||
         item.damagedQuantity + item.missingQuantity >
-        item.returnedQuantity
+          item.returnedQuantity
       ) {
         setErrorMessage(
-          "Damaged and missing quantities cannot exceed the returned quantity."
+          "Enter valid whole numbers. Damaged and missing quantities cannot exceed the accounted-for quantity."
         );
         return;
       }
@@ -324,46 +550,86 @@ function Bookings() {
         returnItems
       );
 
-      if (result.allRentalsReturned) {
-        await updateBookingStatus(
-          bookingId,
-          "returned",
-          "All rental costumes have been returned and recorded."
+      if (!result?.success) {
+        throw new Error(
+          result?.message ||
+            "Unable to save rental return details."
         );
       }
 
-      refreshBookings(bookingId);
+      const updatedTransaction =
+        getBookingInventoryStatus(bookingId);
 
-      setSuccessMessage(
-        result.allRentalsReturned
-          ? "All rental items have been returned successfully."
-          : "Partial rental return recorded successfully."
+      if (!updatedTransaction) {
+        throw new Error(
+          "Return was submitted, but the updated inventory transaction could not be found."
+        );
+      }
+
+      const rentalStatus = updatedTransaction.status;
+
+      if (rentalStatus === "returned") {
+        const statusResult = await updateBookingStatus(
+          bookingId,
+          "returned",
+          "All rental costumes and accessories have been returned and recorded."
+        );
+
+        if (!statusResult?.success) {
+          throw new Error(
+            statusResult?.message ||
+              "Return was saved, but booking status could not be updated."
+          );
+        }
+      }
+
+      const latestBookings = refreshBookings(bookingId);
+
+      const latestBooking = latestBookings.find(
+        (item) => getBookingId(item) === bookingId
       );
 
-      openReturnForm({
-        ...booking,
-        bookingId,
-      });
+      if (latestBooking && rentalStatus !== "returned") {
+        openReturnForm(latestBooking);
+      }
+
+      setSuccessMessage(
+        rentalStatus === "returned"
+          ? "All rental items have been accounted for successfully. Inventory has been updated."
+          : "Partial rental return recorded successfully. Inventory has been updated."
+      );
     } catch (error) {
-      setErrorMessage(error.message || "Unable to record rental return.");
+      console.error("Rental return error:", error);
+
+      setErrorMessage(
+        error.message || "Unable to record rental return."
+      );
+
       refreshBookings(bookingId);
     } finally {
       setLoadingAction(false);
     }
   };
 
+  /* --------------------------------
+     BOOKING ACTIONS
+  --------------------------------- */
+
   const renderBookingActions = (booking) => {
     const status = getStatus(booking);
+
     const hasRentalItems = (booking.items || []).some(
-      (item) =>
-        String(item.mode || item.bookingType || "").toLowerCase() ===
-        "rent"
+      (item) => getItemMode(item) === "rent"
     );
 
-    const outstandingRentals = getOutstandingRentalLines(booking);
+    const outstandingRentals =
+      getOutstandingRentalLines(booking);
 
     return (
       <div className="booking-actions">
+
+        {/* NEW REQUEST → CONFIRMED */}
+
         {status === "order_placed" && (
           <button
             type="button"
@@ -381,6 +647,8 @@ function Bookings() {
             Confirm Booking
           </button>
         )}
+
+        {/* CONFIRMED → PREPARING */}
 
         {status === "confirmed" && (
           <button
@@ -400,7 +668,29 @@ function Bookings() {
           </button>
         )}
 
+        {/* PREPARING → PACKED */}
+
         {status === "preparing" && (
+          <button
+            type="button"
+            className="booking-action-btn prepare"
+            disabled={loadingAction}
+            onClick={() =>
+              handleStatusUpdate(
+                booking,
+                "packed",
+                "Costumes and accessories have been packed."
+              )
+            }
+          >
+            <Package size={16} />
+            Mark Packed
+          </button>
+        )}
+
+        {/* PACKED → READY FOR HANDOVER */}
+
+        {status === "packed" && (
           <button
             type="button"
             className="booking-action-btn ready"
@@ -409,14 +699,16 @@ function Bookings() {
               handleStatusUpdate(
                 booking,
                 "ready_for_handover",
-                "Costumes are ready for customer handover."
+                "Booking is ready for customer handover."
               )
             }
           >
             <CheckCircle size={16} />
-            Mark Ready
+            Mark Ready for Handover
           </button>
         )}
+
+        {/* READY → HANDED OVER */}
 
         {status === "ready_for_handover" && (
           <button
@@ -429,6 +721,8 @@ function Bookings() {
             Record Handover
           </button>
         )}
+
+        {/* HANDED OVER → RETURN */}
 
         {status === "handed_over" && hasRentalItems && (
           <>
@@ -472,6 +766,10 @@ function Bookings() {
     );
   };
 
+  /* --------------------------------
+     SELECTED BOOKING DATA
+  --------------------------------- */
+
   const inventoryTransaction = selectedBooking
     ? getInventoryTransaction(selectedBooking)
     : null;
@@ -484,8 +782,15 @@ function Bookings() {
     ? getOutstandingRentalLines(selectedBooking)
     : [];
 
+  /* --------------------------------
+     UI
+  --------------------------------- */
+
   return (
     <div className="bookings-page">
+
+      {/* PAGE HEADING */}
+
       <div className="bookings-heading">
         <div>
           <h1>Bookings Management</h1>
@@ -498,12 +803,13 @@ function Bookings() {
         </div>
       </div>
 
-      {/* Notifications */}
+      {/* NOTIFICATIONS */}
 
       {errorMessage && (
         <div className="booking-notification error">
           <Ban size={17} />
           {errorMessage}
+
           <button
             type="button"
             onClick={() => setErrorMessage("")}
@@ -518,6 +824,7 @@ function Bookings() {
         <div className="booking-notification success">
           <CheckCircle size={17} />
           {successMessage}
+
           <button
             type="button"
             onClick={() => setSuccessMessage("")}
@@ -528,13 +835,15 @@ function Bookings() {
         </div>
       )}
 
-      {/* Summary Cards */}
+      {/* SUMMARY CARDS */}
 
       <div className="booking-summary-grid">
+
         <div className="booking-summary-card">
           <div className="booking-summary-icon total">
             <ClipboardList size={23} />
           </div>
+
           <div>
             <p>Total Bookings</p>
             <h2>{bookings.length}</h2>
@@ -545,6 +854,7 @@ function Bookings() {
           <div className="booking-summary-icon pending">
             <CalendarDays size={23} />
           </div>
+
           <div>
             <p>New Requests</p>
             <h2>{pendingCount}</h2>
@@ -555,6 +865,7 @@ function Bookings() {
           <div className="booking-summary-icon items">
             <Clock size={23} />
           </div>
+
           <div>
             <p>Confirmed Bookings</p>
             <h2>{confirmedCount}</h2>
@@ -565,18 +876,22 @@ function Bookings() {
           <div className="booking-summary-icon cancelled">
             <Ban size={23} />
           </div>
+
           <div>
             <p>Cancelled Bookings</p>
             <h2>{cancelledCount}</h2>
           </div>
         </div>
+
       </div>
 
-      {/* Search and Filters */}
+      {/* SEARCH AND FILTERS */}
 
       <div className="bookings-toolbar">
+
         <div className="booking-search">
           <Search size={19} />
+
           <input
             type="text"
             placeholder="Search booking ID or customer..."
@@ -599,11 +914,14 @@ function Bookings() {
           onChange={(e) => setStatusFilter(e.target.value)}
         >
           <option value="All">All Statuses</option>
-          {Object.entries(statusLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
+
+          {Object.entries(statusLabels).map(
+            ([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            )
+          )}
         </select>
 
         <button
@@ -614,11 +932,13 @@ function Bookings() {
         >
           <RefreshCw size={17} />
         </button>
+
       </div>
 
-      {/* Bookings Table */}
+      {/* BOOKINGS TABLE */}
 
       <div className="bookings-table-card">
+
         <div className="bookings-table-heading">
           <div>
             <h2>All Bookings</h2>
@@ -628,6 +948,7 @@ function Bookings() {
 
         <div className="bookings-table-scroll">
           <table className="bookings-table">
+
             <thead>
               <tr>
                 <th>Booking ID</th>
@@ -647,13 +968,18 @@ function Bookings() {
                   const mode = getBookingMode(booking);
 
                   return (
-                    <tr key={getBookingId(booking) || index}>
+                    <tr
+                      key={getBookingId(booking) || index}
+                    >
                       <td className="admin-booking-id">
                         {getBookingId(booking) || "N/A"}
                       </td>
 
                       <td>
-                        <strong>{getCustomerName(booking)}</strong>
+                        <strong>
+                          {getCustomerName(booking)}
+                        </strong>
+
                         <small>
                           {booking.customer?.phone ||
                             booking.customer?.mobile ||
@@ -663,21 +989,30 @@ function Bookings() {
                       </td>
 
                       <td>
-                        <span className={`booking-type ${mode.toLowerCase()}`}>
+                        <span
+                          className={`booking-type ${mode.toLowerCase()}`}
+                        >
                           {mode}
                         </span>
                       </td>
 
                       <td>
-                        {formatDate(booking.eventDetails?.eventDate)}
+                        {formatDate(
+                          booking.eventDetails?.eventDate
+                        )}
                       </td>
 
                       <td className="admin-booking-amount">
-                        ₹{Number(getAmount(booking)).toLocaleString("en-IN")}
+                        ₹
+                        {Number(getAmount(booking)).toLocaleString(
+                          "en-IN"
+                        )}
                       </td>
 
                       <td>
-                        <span className={`admin-booking-status ${status}`}>
+                        <span
+                          className={`admin-booking-status ${status}`}
+                        >
                           {statusLabels[status] || status}
                         </span>
                       </td>
@@ -687,6 +1022,7 @@ function Bookings() {
                           className="view-booking-btn"
                           onClick={() => {
                             setSelectedBooking(booking);
+                            setReturnQuantities({});
                             setErrorMessage("");
                             setSuccessMessage("");
                           }}
@@ -701,17 +1037,22 @@ function Bookings() {
                 })
               ) : (
                 <tr>
-                  <td colSpan="7" className="empty-bookings">
-                    No bookings found. Try changing your search or filters.
+                  <td
+                    colSpan="7"
+                    className="empty-bookings"
+                  >
+                    No bookings found. Try changing your
+                    search or filters.
                   </td>
                 </tr>
               )}
             </tbody>
+
           </table>
         </div>
       </div>
 
-      {/* Booking Details Modal */}
+      {/* BOOKING DETAILS MODAL */}
 
       {selectedBooking && (
         <div
@@ -722,10 +1063,13 @@ function Bookings() {
             className="booking-details-modal"
             onClick={(e) => e.stopPropagation()}
           >
+
+            {/* MODAL HEADER */}
+
             <div className="booking-modal-header">
               <div>
                 <h2>Booking Details</h2>
-                <p>{getBookingId(selectedBooking) || "Booking"}</p>
+                <p>{getBookingId(selectedBooking)}</p>
               </div>
 
               <button
@@ -738,10 +1082,14 @@ function Bookings() {
             </div>
 
             <div className="booking-modal-content">
+
+              {/* CUSTOMER */}
+
               <h3>Customer Information</h3>
 
               <p>
-                <strong>Name:</strong> {getCustomerName(selectedBooking)}
+                <strong>Name:</strong>{" "}
+                {getCustomerName(selectedBooking)}
               </p>
 
               <p>
@@ -754,56 +1102,103 @@ function Bookings() {
 
               <p>
                 <strong>Email:</strong>{" "}
-                {selectedBooking.customer?.email || "Not available"}
+                {selectedBooking.customer?.email ||
+                  "Not available"}
               </p>
 
               <hr />
+
+              {/* EVENT */}
 
               <h3>Event Information</h3>
 
               <p>
                 <strong>Event:</strong>{" "}
-                {selectedBooking.eventDetails?.eventType || "Not specified"}
+                {selectedBooking.eventDetails?.eventType ||
+                  "Not specified"}
               </p>
 
               <p>
                 <strong>Event Date:</strong>{" "}
-                {formatDate(selectedBooking.eventDetails?.eventDate)}
+                {formatDate(
+                  selectedBooking.eventDetails?.eventDate
+                )}
               </p>
 
               <p>
                 <strong>Delivery Date:</strong>{" "}
-                {formatDate(selectedBooking.eventDetails?.deliveryDate)}
+                {formatDate(
+                  selectedBooking.eventDetails?.deliveryDate
+                )}
               </p>
 
               <p>
                 <strong>Return Date:</strong>{" "}
-                {formatDate(selectedBooking.eventDetails?.returnDate)}
+                {formatDate(
+                  selectedBooking.eventDetails?.returnDate
+                )}
               </p>
 
               <hr />
 
-              <h3>Costumes Ordered</h3>
+              {/* ORDER ITEMS */}
+
+              <h3>Items Ordered</h3>
 
               {(selectedBooking.items || []).length > 0 ? (
-                selectedBooking.items.map((item, index) => (
-                  <div className="booking-item-row" key={index}>
-                    <div>
-                      <strong>{item.name || item.title || "Costume"}</strong>
-                      <p>
-                        {item.mode || item.bookingType || "Booking"} ·
-                        Quantity: {item.quantity || 1}
-                      </p>
+                selectedBooking.items.map((item, index) => {
+                  const itemType = getItemType(item);
+
+                  const comboAccessories =
+                    getIncludedAccessoryNames(item);
+
+                  return (
+                    <div
+                      className="booking-item-row"
+                      key={index}
+                    >
+                      <div>
+                        <strong>{getItemName(item)}</strong>
+
+                        <p>
+                          {itemType === "accessory"
+                            ? "Accessory"
+                            : "Costume"}{" "}
+                          · {getItemMode(item)} · Quantity:{" "}
+                          {item.quantity || 1}
+                        </p>
+
+                        {item.isCombo && (
+                          <p>
+                            <strong>Combo:</strong>{" "}
+                            {item.comboName ||
+                              "Selected Combo"}
+                          </p>
+                        )}
+
+                        {comboAccessories.length > 0 && (
+                          <p>
+                            <strong>
+                              Included accessories:
+                            </strong>{" "}
+                            {comboAccessories.join(", ")}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
-                <p>No costume details available.</p>
+                <p>No item details available.</p>
               )}
 
               <hr />
 
-              <h3>Inventory Reservation</h3>
+              {/* INVENTORY RESERVATION AND RETURN */}
+
+              <h3>
+                Inventory Reservation & Return Details
+              </h3>
 
               {inventoryTransaction ? (
                 <>
@@ -812,30 +1207,104 @@ function Bookings() {
                     {inventoryTransaction.status}
                   </p>
 
-                  {inventoryTransaction.lines.map((line, index) => (
-                    <div className="booking-item-row" key={index}>
-                      <strong>{line.costumeId}</strong>
-                      <p>
-                        {line.mode === "rent" ? "Rental" : "Purchase"} ·
-                        Reserved: {line.quantity}
-                      </p>
-                      {line.mode === "rent" && (
-                        <p>
-                          Handed over: {line.handedOverQuantity} · Returned:{" "}
-                          {line.returnedQuantity}
-                        </p>
-                      )}
-                    </div>
-                  ))}
+                  {(inventoryTransaction.lines || []).map(
+                    (line, index) => {
+                      const itemType =
+                        line.itemType || "costume";
+
+                      const id = getLineId(line);
+
+                      const handedOver = getQuantity(
+                        line.handedOverQuantity
+                      );
+
+                      const accountedFor = getQuantity(
+                        line.returnedQuantity
+                      );
+
+                      const damaged = getQuantity(
+                        line.damagedReturnQuantity
+                      );
+
+                      const missing = getQuantity(
+                        line.missingReturnQuantity
+                      );
+
+                      const good = Math.max(
+                        0,
+                        accountedFor - damaged - missing
+                      );
+
+                      return (
+                        <div
+                          className="booking-item-row"
+                          key={index}
+                        >
+                          <strong>
+                            {itemType === "accessory"
+                              ? "Accessory"
+                              : "Costume"}{" "}
+                            ID: {id}
+                          </strong>
+
+                          <p>
+                            {line.mode === "rent"
+                              ? "Rental"
+                              : "Purchase"}{" "}
+                            · Quantity: {line.quantity}
+                          </p>
+
+                          {line.mode === "rent" && (
+                            <>
+                              <p>
+                                <strong>Handed over:</strong>{" "}
+                                {handedOver}
+                              </p>
+
+                              <p>
+                                <strong>Accounted for:</strong>{" "}
+                                {accountedFor}
+                              </p>
+
+                              <p>
+                                <strong>Good condition:</strong>{" "}
+                                {good}
+                              </p>
+
+                              <p>
+                                <strong>Damaged:</strong>{" "}
+                                {damaged}
+                              </p>
+
+                              <p>
+                                <strong>Missing:</strong>{" "}
+                                {missing}
+                              </p>
+
+                              <p>
+                                <strong>Outstanding:</strong>{" "}
+                                {Math.max(
+                                  0,
+                                  handedOver - accountedFor
+                                )}
+                              </p>
+                            </>
+                          )}
+                        </div>
+                      );
+                    }
+                  )}
                 </>
               ) : (
                 <p>
-                  No inventory reservation recorded yet. Stock is reserved
-                  after booking confirmation.
+                  No inventory reservation recorded yet.
+                  Stock is reserved after booking confirmation.
                 </p>
               )}
 
               <hr />
+
+              {/* BOOKING MANAGEMENT */}
 
               <h3>Booking Management</h3>
 
@@ -845,30 +1314,48 @@ function Bookings() {
                   getStatus(selectedBooking)}
               </p>
 
+              <p className="payment-section-help">
+                Payment is not required to start preparation
+                or packing. The full outstanding order amount
+                and refundable deposit must be collected before
+                dispatch or physical handover, except for an
+                eligible purchase-only COD booking.
+              </p>
+
               {renderBookingActions(selectedBooking)}
 
-              {/* Rental Return Form */}
+              {/* RENTAL RETURN FORM */}
 
               {getStatus(selectedBooking) === "handed_over" &&
                 selectedRentalLines.length > 0 &&
                 selectedOutstandingLines.length > 0 && (
                   <div className="rental-return-panel">
+
                     <h3>
                       <RotateCcw size={18} />
                       Record Rental Return
                     </h3>
 
                     <p className="rental-return-help">
-                      Enter the quantities physically received. Good pieces
-                      will become available stock; damaged and missing pieces
-                      will be recorded separately.
+                      Enter the quantity being accounted for.
+                      Classify damaged and missing pieces
+                      separately. Good returned pieces will
+                      become available stock.
                     </p>
 
                     {selectedOutstandingLines.map((line) => {
                       const outstanding =
-                        line.handedOverQuantity - line.returnedQuantity;
+                        getQuantity(line.handedOverQuantity) -
+                        getQuantity(line.returnedQuantity);
 
-                      const values = returnQuantities[line.costumeId] || {
+                      const key = getLineKey(line);
+
+                      const label =
+                        getReturnItemLabel(line);
+
+                      const values = returnQuantities[key] || {
+                        itemType: line.itemType || "costume",
+                        id: getLineId(line),
                         returnedQuantity: outstanding,
                         damagedQuantity: 0,
                         missingQuantity: 0,
@@ -877,23 +1364,34 @@ function Bookings() {
                       return (
                         <div
                           className="rental-return-item"
-                          key={line.costumeId}
+                          key={key}
                         >
-                          <strong>Costume ID: {line.costumeId}</strong>
+                          <strong>
+                            {label.type}: {label.name}
+                          </strong>
 
-                          <p>Outstanding quantity: {outstanding}</p>
+                          <p>ID: {label.id}</p>
+
+                          <p>
+                            Outstanding quantity: {outstanding}
+                          </p>
 
                           <div className="rental-return-fields">
+
                             <label>
-                              Returned
+                              Accounted For
+
                               <input
                                 type="number"
                                 min="0"
                                 max={outstanding}
-                                value={values.returnedQuantity}
+                                step="1"
+                                value={
+                                  values.returnedQuantity ?? 0
+                                }
                                 onChange={(e) =>
                                   updateReturnQuantity(
-                                    line.costumeId,
+                                    key,
                                     "returnedQuantity",
                                     e.target.value
                                   )
@@ -903,14 +1401,18 @@ function Bookings() {
 
                             <label>
                               Damaged
+
                               <input
                                 type="number"
                                 min="0"
                                 max={outstanding}
-                                value={values.damagedQuantity}
+                                step="1"
+                                value={
+                                  values.damagedQuantity ?? 0
+                                }
                                 onChange={(e) =>
                                   updateReturnQuantity(
-                                    line.costumeId,
+                                    key,
                                     "damagedQuantity",
                                     e.target.value
                                   )
@@ -920,20 +1422,25 @@ function Bookings() {
 
                             <label>
                               Missing
+
                               <input
                                 type="number"
                                 min="0"
                                 max={outstanding}
-                                value={values.missingQuantity}
+                                step="1"
+                                value={
+                                  values.missingQuantity ?? 0
+                                }
                                 onChange={(e) =>
                                   updateReturnQuantity(
-                                    line.costumeId,
+                                    key,
                                     "missingQuantity",
                                     e.target.value
                                   )
                                 }
                               />
                             </label>
+
                           </div>
                         </div>
                       );
@@ -943,45 +1450,36 @@ function Bookings() {
                       type="button"
                       className="booking-action-btn return submit-return-btn"
                       disabled={loadingAction}
-                      onClick={() => handleRentalReturn(selectedBooking)}
+                      onClick={() =>
+                        handleRentalReturn(selectedBooking)
+                      }
                     >
                       <RotateCcw size={16} />
-                      {loadingAction ? "Saving..." : "Save Return Details"}
+
+                      {loadingAction
+                        ? "Saving..."
+                        : "Save Return Details"}
                     </button>
+
                   </div>
                 )}
 
               <hr />
 
-              <h3>Payment Summary</h3>
+              {/* PAYMENT MANAGEMENT */}
 
-              <p>
-                <strong>Total Amount:</strong>{" "}
-                ₹{Number(getAmount(selectedBooking)).toLocaleString("en-IN")}
-              </p>
+              <h3>Payment & Balance Management</h3>
 
-              <p>
-                <strong>Payment Status:</strong>{" "}
-                {selectedBooking.payment?.status || "Not available"}
-              </p>
-
-              <p>
-                <strong>Advance Amount:</strong>{" "}
-                ₹
-                {Number(
-                  selectedBooking.payment?.advanceAmount || 0
-                ).toLocaleString("en-IN")}
-              </p>
-
-              <p>
-                <strong>Paid Amount:</strong>{" "}
-                ₹
-                {Number(
-                  selectedBooking.payment?.paidAmount || 0
-                ).toLocaleString("en-IN")}
-              </p>
+              <PaymentManagement
+                booking={selectedBooking}
+                onUpdated={(bookingId) =>
+                  refreshBookings(bookingId)
+                }
+              />
 
               <hr />
+
+              {/* DELIVERY ADDRESS */}
 
               <h3>Delivery Address</h3>
 
@@ -997,13 +1495,14 @@ function Bookings() {
                   .join(", ") || "Address not available"}
               </p>
 
-              {/* Cancellation Information */}
+              {/* CANCELLATION */}
 
               {getStatus(selectedBooking) === "cancelled" && (
                 <>
                   <hr />
 
                   <div className="booking-cancellation-details">
+
                     <h3>
                       <Ban size={18} />
                       Cancellation Information
@@ -1018,23 +1517,29 @@ function Bookings() {
 
                     <p>
                       <strong>Cancellation Reason:</strong>{" "}
-                      {getCancellationDetails(selectedBooking).reason}
+                      {getCancellationDetails(
+                        selectedBooking
+                      ).reason}
                     </p>
 
                     <p>
                       <strong>Cancelled On:</strong>{" "}
                       {formatDateTime(
-                        getCancellationDetails(selectedBooking).cancelledAt
+                        getCancellationDetails(
+                          selectedBooking
+                        ).cancelledAt
                       )}
                     </p>
 
                     <p className="booking-cancellation-note">
-                      This booking was cancelled. Review its payment and
-                      refundable deposit separately.
+                      This booking was cancelled. Review its
+                      payment and refundable deposit separately.
                     </p>
+
                   </div>
                 </>
               )}
+
             </div>
           </div>
         </div>

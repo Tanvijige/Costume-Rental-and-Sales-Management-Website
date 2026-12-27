@@ -1,0 +1,380 @@
+
+.accessory-details-page {
+  min-height: 70vh;
+  padding: 35px 6% 70px;
+  background: #fffdf9;
+  color: #30251f;
+}
+
+.accessory-details-container {
+  max-width: 1200px;
+  margin: auto;
+}
+
+/* Back Button */
+.accessory-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  color: #81503b;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 25px;
+}
+
+.accessory-back-button:hover {
+  color: #bd8248;
+}
+
+/* Main Layout */
+.accessory-details-layout {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 55px;
+  align-items: start;
+}
+
+/* Gallery */
+.accessory-main-image {
+  height: 490px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f3ece5;
+  border: 1px solid #eee3d9;
+}
+
+.accessory-main-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.accessory-gallery-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #a28a76;
+}
+
+.accessory-thumbnail-list {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+
+.accessory-thumbnail {
+  width: 78px;
+  height: 78px;
+  padding: 3px;
+  border: 1px solid #e3d7cc;
+  border-radius: 7px;
+  background: white;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.accessory-thumbnail.active {
+  border: 2px solid #81503b;
+}
+
+.accessory-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* Details */
+.accessory-details-info {
+  padding-top: 10px;
+}
+
+.accessory-details-category {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: #f3e8dc;
+  color: #81503b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.accessory-details-info h1 {
+  margin: 18px 0 12px;
+  font-size: clamp(28px, 4vw, 36px);
+  line-height: 1.2;
+}
+
+.accessory-details-description {
+  color: #777;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.accessory-stock-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 22px;
+  color: #56805b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.accessory-details-divider {
+  height: 1px;
+  background: #e9dfd6;
+  margin: 25px 0;
+}
+
+.accessory-details-info h3 {
+  font-size: 17px;
+  margin-bottom: 15px;
+}
+
+/* Rent / Buy Options */
+.accessory-mode-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.accessory-mode-option {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 17px;
+  border: 1px solid #e4d8ce;
+  border-radius: 8px;
+  background: white;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.accessory-mode-option span {
+  color: #777;
+  font-size: 13px;
+}
+
+.accessory-mode-option strong {
+  color: #81503b;
+  font-size: 20px;
+}
+
+.accessory-mode-option:hover,
+.accessory-mode-option.active {
+  border-color: #81503b;
+  background: #fbf5ef;
+}
+
+.accessory-mode-option.active {
+  box-shadow: 0 0 0 1px #81503b;
+}
+
+.accessory-price-note {
+  margin-top: 12px;
+  color: #777;
+  font-size: 12px;
+}
+
+/* Quantity */
+.accessory-quantity-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.accessory-quantity-control {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid #e4d8ce;
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+
+.accessory-quantity-control button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: #81503b;
+  cursor: pointer;
+}
+
+.accessory-quantity-control button:disabled {
+  color: #c8bdb4;
+  cursor: not-allowed;
+}
+
+.accessory-quantity-control span {
+  min-width: 18px;
+  text-align: center;
+}
+
+/* Total */
+.accessory-price-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 25px;
+  padding: 18px 0;
+  border-top: 1px solid #eee5dd;
+}
+
+.accessory-price-total span {
+  color: #666;
+  font-size: 14px;
+}
+
+.accessory-price-total strong {
+  color: #81503b;
+  font-size: 24px;
+}
+
+/* Add to Cart */
+.accessory-add-cart-button {
+  width: 100%;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: none;
+  border-radius: 7px;
+  background: #81503b;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.accessory-add-cart-button:hover:not(:disabled) {
+  background: #623a2b;
+}
+
+.accessory-add-cart-button:disabled {
+  background: #b9aaa0;
+  cursor: not-allowed;
+}
+
+.accessory-details-note {
+  margin-top: 13px;
+  color: #888;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* Messages */
+.accessory-details-message {
+  min-height: 55vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 30px;
+  text-align: center;
+  color: #927762;
+}
+
+.accessory-details-message h2 {
+  color: #30251f;
+}
+
+.accessory-details-message p {
+  color: #777;
+}
+
+.accessory-details-message button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 6px;
+  background: #81503b;
+  color: white;
+  cursor: pointer;
+}
+
+/* Success */
+.accessory-success-message {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px 16px;
+  margin-bottom: 22px;
+  border: 1px solid #c9e2cd;
+  border-radius: 7px;
+  background: #f0f8f1;
+  color: #376c40;
+  font-size: 14px;
+}
+
+.accessory-success-message button {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: #376c40;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.accessory-details-error {
+  margin: 12px 0;
+  color: #b42318;
+  font-size: 13px;
+}
+
+/* Responsive */
+@media (max-width: 850px) {
+  .accessory-details-layout {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+
+  .accessory-main-image {
+    height: 420px;
+  }
+}
+
+@media (max-width: 550px) {
+  .accessory-details-page {
+    padding: 25px 5% 50px;
+  }
+
+  .accessory-main-image {
+    height: 330px;
+  }
+
+  .accessory-thumbnail {
+    width: 65px;
+    height: 65px;
+  }
+
+  .accessory-details-info h1 {
+    font-size: 27px;
+  }
+
+  .accessory-mode-options {
+    grid-template-columns: 1fr;
+  }
+}

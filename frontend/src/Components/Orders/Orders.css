@@ -311,3 +311,321 @@
     margin: 40px auto;
   }
 }
+/* =========================================
+   CUSTOMER PAYMENT SUMMARY
+========================================= */
+
+.customer-payment-summary {
+  width: 100%;
+  margin: 20px 0;
+  padding: 18px;
+  border: 1px solid #e7e5e4;
+  border-radius: 12px;
+  background: #fff;
+  color: #292524;
+}
+
+.customer-payment-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.customer-payment-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 17px;
+}
+
+.customer-payment-heading p {
+  margin: 5px 0 0;
+  color: #78716c;
+  font-size: 13px;
+}
+
+.customer-payment-status,
+.customer-installment-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.customer-payment-status.paid,
+.customer-installment-status.paid {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.customer-payment-status.pending,
+.customer-installment-status.pending {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.customer-installment-status.partially_paid {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.customer-installment-status.overdue {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.customer-payment-total-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.customer-payment-total-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px;
+  border-radius: 9px;
+  background: #f5f5f4;
+}
+
+.customer-payment-total-card span {
+  color: #78716c;
+  font-size: 12px;
+}
+
+.customer-payment-total-card strong {
+  font-size: 17px;
+}
+
+.payment-success-text {
+  color: #15803d !important;
+}
+
+.payment-pending-text {
+  color: #b45309 !important;
+}
+
+.customer-payment-deadline {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+}
+
+.customer-payment-section {
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid #e7e5e4;
+}
+
+.customer-payment-section h4 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.customer-payment-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+
+.customer-payment-line span {
+  color: #78716c;
+}
+
+.customer-payment-line strong {
+  text-align: right;
+}
+
+.customer-payment-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 9px 0;
+}
+
+.customer-payment-progress-track {
+  flex: 1;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e7e5e4;
+}
+
+.customer-payment-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #16a34a;
+  transition: width 0.3s ease;
+}
+
+.customer-payment-progress > span {
+  min-width: 90px;
+  color: #78716c;
+  font-size: 11px;
+  text-align: right;
+}
+
+.customer-payment-note {
+  margin: 9px 0 0;
+  color: #78716c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.customer-installment-section {
+  margin-top: 16px;
+}
+
+.customer-installment-section h5 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.customer-installment-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.customer-installment-card {
+  padding: 13px;
+  border: 1px solid #e7e5e4;
+  border-radius: 9px;
+  background: #fafaf9;
+}
+
+.customer-installment-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.customer-installment-header > strong {
+  font-size: 13px;
+}
+
+.customer-installment-due {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e7e5e4;
+  color: #78716c;
+  font-size: 12px;
+}
+
+.customer-installment-due strong {
+  color: #292524;
+}
+
+.customer-deposit-section {
+  padding: 14px;
+  border: 1px solid #e7e5e4;
+  border-radius: 9px;
+  background: #fafaf9;
+}
+
+.customer-cod-information {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #fed7aa;
+  border-radius: 9px;
+  background: #fff7ed;
+}
+
+.customer-cod-information h4 {
+  margin: 0 0 8px;
+  color: #9a3412;
+}
+
+.customer-cod-information p {
+  margin: 8px 0 0;
+  color: #78716c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.customer-payment-history {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.customer-payment-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fafaf9;
+}
+
+.customer-payment-history-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.customer-payment-history-item strong {
+  font-size: 13px;
+}
+
+.customer-payment-history-item small {
+  color: #78716c;
+  font-size: 11px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 700px) {
+  .customer-payment-total-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-installment-list {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-payment-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .customer-payment-total-card strong {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .customer-payment-summary {
+    padding: 12px;
+  }
+
+  .customer-payment-line {
+    font-size: 12px;
+  }
+
+  .customer-payment-line strong {
+    max-width: 48%;
+  }
+
+  .customer-payment-history-item {
+    align-items: flex-start;
+  }
+}

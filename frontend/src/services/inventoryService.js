@@ -1,5 +1,9 @@
 
 import { getCostumes, saveCostumes } from "./costumeService";
+import {
+  getAccessories,
+  saveAccessoryInventoryChanges,
+} from "./accessoryService";
 
 const INVENTORY_TRANSACTIONS_KEY = "kamdhenu-inventory-transactions";
 
@@ -16,15 +20,19 @@ const getNumber = (value) => {
   return Number.isFinite(number) ? number : 0;
 };
 
-const getStock = (costume) => ({
-  totalStock: getNumber(costume.totalStock),
+/* --------------------------------
+   STOCK HELPERS
+--------------------------------- */
+
+const getStock = (item) => ({
+  totalStock: getNumber(item.totalStock),
   availableStock: getNumber(
-    costume.availableStock ?? costume.availableQuantity
+    item.availableStock ?? item.availableQuantity
   ),
-  reservedStock: getNumber(costume.reservedStock),
-  rentedStock: getNumber(costume.rentedStock),
-  damagedStock: getNumber(costume.damagedStock),
-  missingStock: getNumber(costume.missingStock),
+  reservedStock: getNumber(item.reservedStock),
+  rentedStock: getNumber(item.rentedStock),
+  damagedStock: getNumber(item.damagedStock),
+  missingStock: getNumber(item.missingStock),
 });
 
 const validateStock = (stock) => {
@@ -49,8 +57,8 @@ const validateStock = (stock) => {
   }
 };
 
-const applyStock = (costume, changes) => {
-  const stock = getStock(costume);
+const applyStock = (item, changes) => {
+  const stock = getStock(item);
 
   const updatedStock = {
     ...stock,
@@ -60,14 +68,22 @@ const applyStock = (costume, changes) => {
   validateStock(updatedStock);
 
   return {
-    ...costume,
+    ...item,
     ...updatedStock,
-
-    // Backward compatibility for existing customer-facing components.
     availableQuantity: updatedStock.availableStock,
     stockQuantity: updatedStock.availableStock,
   };
 };
+
+const findCostume = (costumes, id) =>
+  costumes.find((item) => String(item.id) === String(id));
+
+const findAccessory = (accessories, id) =>
+  accessories.find((item) => String(item.id) === String(id));
+
+/* --------------------------------
+   STORAGE HELPERS
+--------------------------------- */
 
 const getTransactions = () => {
   try {
@@ -96,6 +112,47 @@ const getBookingId = (booking) => {
   return String(id);
 };
 
+const saveCostumeChanges = (costumes) => {
+  saveCostumes(costumes);
+};
+
+/*
+ * Save both inventory types.
+ * If accessory saving fails after costume saving, restore the original
+ * costume records so the two inventories do not remain out of sync.
+ */
+const saveInventoryChanges = (
+  originalCostumes,
+  updatedCostumes,
+  accessoryChanges
+) => {
+  saveCostumeChanges(updatedCostumes);
+
+  try {
+    if (accessoryChanges.length > 0) {
+      saveAccessoryInventoryChanges(accessoryChanges);
+    }
+  } catch (error) {
+    saveCostumeChanges(originalCostumes);
+    throw error;
+  }
+};
+
+/* --------------------------------
+   BOOKING LINE HELPERS
+--------------------------------- */
+
+/*
+ * A booking can contain:
+ * 1. A normal costume rental or purchase.
+ * 2. An accessory rental or purchase.
+ * 3. A costume combo, where each combo accessory is rented
+ *    along with the costume.
+ *
+ * Repeated costume/accessory IDs are combined to avoid double
+ * processing the same inventory record.
+ */
+
 const getBookingLines = (booking) => {
   if (!Array.isArray(booking?.items) || booking.items.length === 0) {
     throw new Error("This booking does not contain any items.");
@@ -103,13 +160,25 @@ const getBookingLines = (booking) => {
 
   const combinedLines = new Map();
 
+  const addLine = (line) => {
+    const key = `${line.itemType}:${line.id}:${line.mode}`;
+    const existing = combinedLines.get(key);
+
+    if (existing) {
+      existing.quantity += line.quantity;
+    } else {
+      combinedLines.set(key, { ...line });
+    }
+  };
+
   booking.items.forEach((item) => {
-    const costumeId = item.id ?? item.costumeId;
+    const itemType = item.itemType || "costume";
+    const itemId = item.id ?? item.costumeId ?? item.accessoryId;
     const quantity = Number(item.quantity);
     const mode = String(item.mode || "rent").toLowerCase();
 
-    if (!costumeId) {
-      throw new Error("A booking item is missing its costume ID.");
+    if (!itemId) {
+      throw new Error("A booking item is missing its ID.");
     }
 
     if (!Number.isInteger(quantity) || quantity <= 0) {
@@ -120,22 +189,47 @@ const getBookingLines = (booking) => {
       throw new Error(`Unsupported booking mode: ${mode}`);
     }
 
-    const key = String(costumeId);
-    const existing = combinedLines.get(key);
-
-    if (existing && existing.mode !== mode) {
-      throw new Error(
-        "The same costume cannot be rented and purchased in one booking line."
-      );
+    if (!["costume", "accessory"].includes(itemType)) {
+      throw new Error(`Unsupported booking item type: ${itemType}`);
     }
 
-    if (existing) {
-      existing.quantity += quantity;
-    } else {
-      combinedLines.set(key, {
-        costumeId: key,
+    if (itemType === "accessory") {
+      addLine({
+        itemType: "accessory",
+        accessoryId: String(itemId),
+        id: String(itemId),
         quantity,
         mode,
+      });
+
+      return;
+    }
+
+    if (item.isCombo && mode === "buy") {
+      throw new Error("Costume combos can only be rented.");
+    }
+
+    addLine({
+      itemType: "costume",
+      costumeId: String(itemId),
+      id: String(itemId),
+      quantity,
+      mode,
+    });
+
+    // Combo accessories are additional rental inventory.
+    if (mode === "rent" && Array.isArray(item.comboAccessoryIds)) {
+      item.comboAccessoryIds.forEach((accessoryId) => {
+        if (!accessoryId) return;
+
+        addLine({
+          itemType: "accessory",
+          accessoryId: String(accessoryId),
+          id: String(accessoryId),
+          quantity,
+          mode: "rent",
+          includedInCombo: true,
+        });
       });
     }
   });
@@ -143,17 +237,95 @@ const getBookingLines = (booking) => {
   return Array.from(combinedLines.values());
 };
 
-const findCostume = (costumes, costumeId) =>
-  costumes.find((costume) => String(costume.id) === String(costumeId));
+const getLineRecord = (line, costumes, accessories) => {
+  if (line.itemType === "accessory") {
+    const accessory = findAccessory(
+      accessories,
+      line.accessoryId ?? line.id
+    );
 
-const saveCostumeChanges = (costumes) => {
-  // Uses the shared costume service so the existing update event is dispatched.
-  saveCostumes(costumes);
+    if (!accessory) {
+      throw new Error(
+        `Accessory ${line.accessoryId ?? line.id} was not found.`
+      );
+    }
+
+    return accessory;
+  }
+
+  const costume = findCostume(
+    costumes,
+    line.costumeId ?? line.id
+  );
+
+  if (!costume) {
+    throw new Error(
+      `Costume ${line.costumeId ?? line.id} was not found.`
+    );
+  }
+
+  return costume;
 };
 
-/**
- * INVENTORY SUMMARY
- */
+const getLineStock = (line, costumes, accessories) => {
+  const record = getLineRecord(line, costumes, accessories);
+  return getStock(record);
+};
+
+const createInventoryUpdates = (
+  lines,
+  costumes,
+  accessories,
+  getChanges
+) => {
+  const costumeChanges = new Map();
+  const accessoryChanges = new Map();
+
+  lines.forEach((line) => {
+    const stock = getLineStock(line, costumes, accessories);
+    const changes = getChanges(line, stock);
+
+    if (line.itemType === "accessory") {
+      const id = String(line.accessoryId ?? line.id);
+      accessoryChanges.set(id, changes);
+    } else {
+      const id = String(line.costumeId ?? line.id);
+      costumeChanges.set(id, changes);
+    }
+  });
+
+  const updatedCostumes = costumes.map((costume) => {
+    const changes = costumeChanges.get(String(costume.id));
+
+    return changes ? applyStock(costume, changes) : costume;
+  });
+
+  const accessoryChangesList = Array.from(
+    accessoryChanges.entries()
+  ).map(([accessoryId, changes]) => ({
+    accessoryId,
+    changes,
+  }));
+
+  return {
+    updatedCostumes,
+    accessoryChangesList,
+  };
+};
+
+const getLineKey = (line) => {
+  const itemType = line.itemType || "costume";
+  const id =
+    itemType === "accessory"
+      ? line.accessoryId ?? line.id
+      : line.costumeId ?? line.id;
+
+  return `${itemType}:${id}`;
+};
+
+/* --------------------------------
+   INVENTORY SUMMARY
+--------------------------------- */
 
 export const getInventorySummary = async () => {
   const costumes = await getCostumes();
@@ -181,10 +353,9 @@ export const getInventorySummary = async () => {
   return summary;
 };
 
-/**
- * LOW STOCK
- * Default threshold: 5 available pieces.
- */
+/* --------------------------------
+   LOW STOCK
+--------------------------------- */
 
 export const getLowStockItems = async (threshold = 5) => {
   const costumes = await getCostumes();
@@ -199,17 +370,9 @@ export const getLowStockItems = async (threshold = 5) => {
   );
 };
 
-/**
- * MANUAL STOCK ADJUSTMENT
- *
- * Supported types:
- * add
- * remove
- * damage
- * mark_missing
- * restore_damaged
- * restore_missing
- */
+/* --------------------------------
+   MANUAL COSTUME STOCK ADJUSTMENT
+--------------------------------- */
 
 export const adjustCostumeStock = async (costumeId, adjustment) => {
   const quantity = Number(adjustment?.quantity);
@@ -233,6 +396,7 @@ export const adjustCostumeStock = async (costumeId, adjustment) => {
   }
 
   const costumes = await getCostumes();
+
   const index = costumes.findIndex(
     (costume) => String(costume.id) === String(costumeId)
   );
@@ -314,24 +478,22 @@ export const adjustCostumeStock = async (costumeId, adjustment) => {
   }
 
   const updatedCostume = applyStock(costume, changes);
-
   const updatedCostumes = [...costumes];
-  updatedCostumes[index] = updatedCostume;
 
+  updatedCostumes[index] = updatedCostume;
   saveCostumeChanges(updatedCostumes);
 
   return updatedCostume;
 };
 
-/**
- * RESERVE STOCK
- * Called when an admin confirms a booking.
- */
+/* --------------------------------
+   RESERVE BOOKING STOCK
+   Called when admin confirms a booking.
+--------------------------------- */
 
 export const reserveBookingStock = async (booking) => {
   const bookingId = getBookingId(booking);
   const transactions = getTransactions();
-
   const existing = transactions[bookingId];
 
   if (existing?.status === "reserved") {
@@ -346,40 +508,36 @@ export const reserveBookingStock = async (booking) => {
 
   const lines = getBookingLines(booking);
   const costumes = await getCostumes();
+  const accessories = getAccessories();
 
-  // Validate every line before changing any stock.
+  // Validate all costume and accessory lines before changing anything.
   lines.forEach((line) => {
-    const costume = findCostume(costumes, line.costumeId);
-
-    if (!costume) {
-      throw new Error(`Costume ${line.costumeId} was not found.`);
-    }
-
-    const stock = getStock(costume);
+    const record = getLineRecord(line, costumes, accessories);
+    const stock = getStock(record);
 
     if (stock.availableStock < line.quantity) {
       throw new Error(
-        `Insufficient available stock for ${costume.name}. Available: ${stock.availableStock}, requested: ${line.quantity}.`
+        `Insufficient available stock for ${record.name}. Available: ${stock.availableStock}, requested: ${line.quantity}.`
       );
     }
   });
 
-  const updatedCostumes = costumes.map((costume) => {
-    const line = lines.find(
-      (item) => item.costumeId === String(costume.id)
+  const { updatedCostumes, accessoryChangesList } =
+    createInventoryUpdates(
+      lines,
+      costumes,
+      accessories,
+      (line, stock) => ({
+        availableStock: stock.availableStock - line.quantity,
+        reservedStock: stock.reservedStock + line.quantity,
+      })
     );
 
-    if (!line) return costume;
-
-    const stock = getStock(costume);
-
-    return applyStock(costume, {
-      availableStock: stock.availableStock - line.quantity,
-      reservedStock: stock.reservedStock + line.quantity,
-    });
-  });
-
-  saveCostumeChanges(updatedCostumes);
+  saveInventoryChanges(
+    costumes,
+    updatedCostumes,
+    accessoryChangesList
+  );
 
   saveTransactions({
     ...transactions,
@@ -398,10 +556,9 @@ export const reserveBookingStock = async (booking) => {
   return { success: true };
 };
 
-/**
- * RELEASE RESERVATION
- * Used when an eligible confirmed booking is cancelled.
- */
+/* --------------------------------
+   RELEASE BOOKING RESERVATION
+--------------------------------- */
 
 export const releaseBookingReservation = async (booking) => {
   const bookingId = getBookingId(booking);
@@ -417,35 +574,33 @@ export const releaseBookingReservation = async (booking) => {
   }
 
   const costumes = await getCostumes();
+  const accessories = getAccessories();
 
+  // Validate all reserved quantities first.
   transaction.lines.forEach((line) => {
-    const costume = findCostume(costumes, line.costumeId);
+    const stock = getLineStock(line, costumes, accessories);
 
-    if (!costume) {
-      throw new Error(`Costume ${line.costumeId} was not found.`);
-    }
-
-    if (getStock(costume).reservedStock < line.quantity) {
+    if (stock.reservedStock < line.quantity) {
       throw new Error("Reserved stock is inconsistent. Check inventory.");
     }
   });
 
-  const updatedCostumes = costumes.map((costume) => {
-    const line = transaction.lines.find(
-      (item) => item.costumeId === String(costume.id)
+  const { updatedCostumes, accessoryChangesList } =
+    createInventoryUpdates(
+      transaction.lines,
+      costumes,
+      accessories,
+      (line, stock) => ({
+        reservedStock: stock.reservedStock - line.quantity,
+        availableStock: stock.availableStock + line.quantity,
+      })
     );
 
-    if (!line) return costume;
-
-    const stock = getStock(costume);
-
-    return applyStock(costume, {
-      reservedStock: stock.reservedStock - line.quantity,
-      availableStock: stock.availableStock + line.quantity,
-    });
-  });
-
-  saveCostumeChanges(updatedCostumes);
+  saveInventoryChanges(
+    costumes,
+    updatedCostumes,
+    accessoryChangesList
+  );
 
   saveTransactions({
     ...transactions,
@@ -458,12 +613,12 @@ export const releaseBookingReservation = async (booking) => {
   return { success: true };
 };
 
-/**
- * HAND OVER BOOKING ITEMS
- *
- * Rental: reserved -> rented
- * Purchase: reserved -> permanently removed from physical stock
- */
+/* --------------------------------
+   HAND OVER BOOKING ITEMS
+
+   Rental: reserved -> rented
+   Purchase: reserved -> permanently removed from physical stock
+--------------------------------- */
 
 export const handoverBookingStock = async (booking) => {
   const bookingId = getBookingId(booking);
@@ -483,42 +638,41 @@ export const handoverBookingStock = async (booking) => {
   }
 
   const costumes = await getCostumes();
+  const accessories = getAccessories();
 
   transaction.lines.forEach((line) => {
-    const costume = findCostume(costumes, line.costumeId);
+    const stock = getLineStock(line, costumes, accessories);
 
-    if (!costume) {
-      throw new Error(`Costume ${line.costumeId} was not found.`);
-    }
-
-    if (getStock(costume).reservedStock < line.quantity) {
+    if (stock.reservedStock < line.quantity) {
       throw new Error("Reserved stock is inconsistent. Check inventory.");
     }
   });
 
-  const updatedCostumes = costumes.map((costume) => {
-    const line = transaction.lines.find(
-      (item) => item.costumeId === String(costume.id)
+  const { updatedCostumes, accessoryChangesList } =
+    createInventoryUpdates(
+      transaction.lines,
+      costumes,
+      accessories,
+      (line, stock) => {
+        if (line.mode === "rent") {
+          return {
+            reservedStock: stock.reservedStock - line.quantity,
+            rentedStock: stock.rentedStock + line.quantity,
+          };
+        }
+
+        return {
+          totalStock: stock.totalStock - line.quantity,
+          reservedStock: stock.reservedStock - line.quantity,
+        };
+      }
     );
 
-    if (!line) return costume;
-
-    const stock = getStock(costume);
-
-    if (line.mode === "rent") {
-      return applyStock(costume, {
-        reservedStock: stock.reservedStock - line.quantity,
-        rentedStock: stock.rentedStock + line.quantity,
-      });
-    }
-
-    return applyStock(costume, {
-      totalStock: stock.totalStock - line.quantity,
-      reservedStock: stock.reservedStock - line.quantity,
-    });
-  });
-
-  saveCostumeChanges(updatedCostumes);
+  saveInventoryChanges(
+    costumes,
+    updatedCostumes,
+    accessoryChangesList
+  );
 
   saveTransactions({
     ...transactions,
@@ -536,20 +690,17 @@ export const handoverBookingStock = async (booking) => {
   return { success: true };
 };
 
-/**
- * RECORD RENTAL RETURN
- *
- * Each return entry:
- * {
- *   costumeId: "123",
- *   returnedQuantity: 5,
- *   damagedQuantity: 1,
- *   missingQuantity: 0
- * }
- *
- * returnedQuantity includes the damaged pieces.
- * Good pieces become available only after inspection.
- */
+/* --------------------------------
+   RECORD RENTAL RETURN
+
+   Costume return:
+   { costumeId, returnedQuantity, damagedQuantity, missingQuantity }
+
+   Accessory return:
+   { accessoryId, returnedQuantity, damagedQuantity, missingQuantity }
+
+   itemType is optional for backward compatibility.
+--------------------------------- */
 
 export const recordRentalReturn = async (bookingId, returnItems) => {
   const id = String(bookingId);
@@ -565,29 +716,49 @@ export const recordRentalReturn = async (bookingId, returnItems) => {
   }
 
   const costumes = await getCostumes();
+  const accessories = getAccessories();
 
   const returnMap = new Map();
 
   returnItems.forEach((item) => {
-    const costumeId = String(item.costumeId ?? item.id);
+    const itemType =
+      item.itemType ||
+      (item.accessoryId ? "accessory" : "costume");
+
+    const itemId =
+      itemType === "accessory"
+        ? item.accessoryId ?? item.id
+        : item.costumeId ?? item.id;
+
+    if (!itemId) {
+      throw new Error("A rental return item is missing its ID.");
+    }
+
+    const key = `${itemType}:${String(itemId)}`;
+
     const returned = Number(item.returnedQuantity ?? 0);
     const damaged = Number(item.damagedQuantity ?? 0);
     const missing = Number(item.missingQuantity ?? 0);
 
     if (
+      !["costume", "accessory"].includes(itemType) ||
       ![returned, damaged, missing].every(
         (value) => Number.isInteger(value) && value >= 0
       ) ||
       damaged + missing > returned
     ) {
-      throw new Error("Enter valid return, damaged, and missing quantities.");
+      throw new Error(
+        "Enter valid return, damaged, and missing quantities."
+      );
     }
 
-    if (returnMap.has(costumeId)) {
-      throw new Error("A costume can appear only once in a return.");
+    if (returnMap.has(key)) {
+      throw new Error("An item can appear only once in a return.");
     }
 
-    returnMap.set(costumeId, {
+    returnMap.set(key, {
+      itemType,
+      id: String(itemId),
       returned,
       damaged,
       missing,
@@ -596,18 +767,21 @@ export const recordRentalReturn = async (bookingId, returnItems) => {
 
   const updatedLines = transaction.lines.map((line) => ({
     ...line,
+    // Older transactions contain costume lines without itemType.
+    itemType: line.itemType || "costume",
   }));
 
-  const changesByCostume = new Map();
+  const changesByItem = new Map();
 
-  for (const [costumeId, entry] of returnMap.entries()) {
+  for (const [key, entry] of returnMap.entries()) {
     const line = updatedLines.find(
-      (item) =>
-        item.costumeId === costumeId && item.mode === "rent"
+      (item) => getLineKey(item) === key && item.mode === "rent"
     );
 
     if (!line) {
-      throw new Error(`No rental line found for costume ${costumeId}.`);
+      throw new Error(
+        `No rental line found for ${entry.itemType} ${entry.id}.`
+      );
     }
 
     const outstanding =
@@ -615,7 +789,7 @@ export const recordRentalReturn = async (bookingId, returnItems) => {
 
     if (entry.returned > outstanding) {
       throw new Error(
-        `Return quantity exceeds the outstanding quantity for costume ${costumeId}.`
+        `Return quantity exceeds the outstanding quantity for ${entry.itemType} ${entry.id}.`
       );
     }
 
@@ -626,7 +800,9 @@ export const recordRentalReturn = async (bookingId, returnItems) => {
     line.damagedReturnQuantity += entry.damaged;
     line.missingReturnQuantity += entry.missing;
 
-    changesByCostume.set(costumeId, {
+    changesByItem.set(key, {
+      itemType: entry.itemType,
+      id: entry.id,
       returned: entry.returned,
       good: goodQuantity,
       damaged: entry.damaged,
@@ -634,34 +810,67 @@ export const recordRentalReturn = async (bookingId, returnItems) => {
     });
   }
 
-  for (const [costumeId, change] of changesByCostume.entries()) {
-    const costume = findCostume(costumes, costumeId);
+  // Validate all physical rented quantities before updating stock.
+  for (const change of changesByItem.values()) {
+    const record =
+      change.itemType === "accessory"
+        ? findAccessory(accessories, change.id)
+        : findCostume(costumes, change.id);
 
-    if (!costume) {
-      throw new Error(`Costume ${costumeId} was not found.`);
+    if (!record) {
+      throw new Error(
+        `${change.itemType} ${change.id} was not found.`
+      );
     }
 
-    if (getStock(costume).rentedStock < change.returned) {
-      throw new Error("Rented stock is inconsistent. Check inventory.");
+    if (getStock(record).rentedStock < change.returned) {
+      throw new Error(
+        `Rented stock is inconsistent for ${record.name}. Check inventory.`
+      );
     }
   }
 
-  const updatedCostumes = costumes.map((costume) => {
-    const change = changesByCostume.get(String(costume.id));
+  const costumeChanges = new Map();
+  const accessoryChanges = new Map();
 
-    if (!change) return costume;
+  changesByItem.forEach((change) => {
+    const stock =
+      change.itemType === "accessory"
+        ? getStock(findAccessory(accessories, change.id))
+        : getStock(findCostume(costumes, change.id));
 
-    const stock = getStock(costume);
-
-    return applyStock(costume, {
+    const stockChanges = {
       rentedStock: stock.rentedStock - change.returned,
       availableStock: stock.availableStock + change.good,
       damagedStock: stock.damagedStock + change.damaged,
       missingStock: stock.missingStock + change.missing,
-    });
+    };
+
+    if (change.itemType === "accessory") {
+      accessoryChanges.set(change.id, stockChanges);
+    } else {
+      costumeChanges.set(change.id, stockChanges);
+    }
   });
 
-  saveCostumeChanges(updatedCostumes);
+  const updatedCostumes = costumes.map((costume) => {
+    const changes = costumeChanges.get(String(costume.id));
+
+    return changes ? applyStock(costume, changes) : costume;
+  });
+
+  const accessoryChangesList = Array.from(
+    accessoryChanges.entries()
+  ).map(([accessoryId, changes]) => ({
+    accessoryId,
+    changes,
+  }));
+
+  saveInventoryChanges(
+    costumes,
+    updatedCostumes,
+    accessoryChangesList
+  );
 
   const allRentalsReturned = updatedLines
     .filter((line) => line.mode === "rent")
@@ -685,9 +894,9 @@ export const recordRentalReturn = async (bookingId, returnItems) => {
   };
 };
 
-/**
- * GET INVENTORY TRANSACTION FOR A BOOKING
- */
+/* --------------------------------
+   GET BOOKING INVENTORY STATUS
+--------------------------------- */
 
 export const getBookingInventoryStatus = (bookingId) => {
   const transactions = getTransactions();

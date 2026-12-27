@@ -116,6 +116,7 @@
 /* Costume Information */
 .costume-details-info {
   padding: 8px 0;
+  min-width: 0;
 }
 
 .costume-details-category {
@@ -159,6 +160,179 @@
   font-size: 14px;
 }
 
+/* Rental Combo Selection */
+.costume-combo-section {
+  margin: 28px 0;
+}
+
+.costume-combo-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: 17px;
+  color: #795533;
+}
+
+.costume-combo-heading > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.costume-combo-heading h2 {
+  margin: 0 0 6px;
+  color: #392a1d;
+  font-size: 19px;
+}
+
+.costume-combo-heading p {
+  margin: 0;
+  color: #837365;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.costume-combo-option {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-bottom: 13px;
+  padding: 17px;
+  padding-right: 48px;
+  text-align: left;
+  border: 1px solid #e8ddd0;
+  border-radius: 11px;
+  background: #fff;
+  color: #34291f;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.costume-combo-option:hover:not(:disabled) {
+  border-color: #b28a60;
+}
+
+.costume-combo-option.selected {
+  border: 2px solid #987044;
+  background: #fffaf4;
+}
+
+.costume-combo-option:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.costume-combo-option-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.costume-combo-option-header > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.costume-combo-option-header > div:first-child strong {
+  color: #493522;
+  font-size: 15px;
+}
+
+.costume-combo-option-header > div:first-child span {
+  color: #837365;
+  font-size: 12px;
+}
+
+.costume-combo-option-price {
+  color: #795533;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.costume-combo-radio {
+  position: absolute;
+  top: 19px;
+  right: 17px;
+  width: 19px;
+  height: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #b9a58e;
+  border-radius: 50%;
+}
+
+.costume-combo-option.selected .costume-combo-radio {
+  border-color: #795533;
+}
+
+.costume-combo-option.selected .costume-combo-radio span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #795533;
+}
+
+/* Included Accessories */
+.costume-combo-accessories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid #eee5da;
+}
+
+.costume-combo-accessory {
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.costume-combo-accessory-image {
+  width: 65px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid #eee3d7;
+  border-radius: 9px;
+  background: #f8f3ec;
+  font-size: 24px;
+}
+
+.costume-combo-accessory-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.costume-combo-accessory > span {
+  width: 100%;
+  color: #675546;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.costume-combo-unavailable-text {
+  display: block;
+  margin-top: 10px;
+  color: #b34a3b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.costume-combo-option.unavailable {
+  background: #f8f6f3;
+}
+
+/* Price Boxes */
 .costume-details-prices {
   display: flex;
   flex-wrap: wrap;
@@ -184,6 +358,16 @@
 .costume-details-price-box strong {
   color: #76502f;
   font-size: 22px;
+}
+
+.costume-combo-deposit-note {
+  margin: -10px 0 20px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f8f3ec;
+  color: #745b42;
+  font-size: 12px;
+  line-height: 1.7;
 }
 
 /* Action Buttons */
@@ -221,10 +405,17 @@
   color: #fff;
 }
 
-.costume-details-rent-btn:hover,
-.costume-details-buy-btn:hover {
+.costume-details-rent-btn:hover:not(:disabled),
+.costume-details-buy-btn:hover:not(:disabled) {
   filter: brightness(0.9);
   transform: translateY(-2px);
+}
+
+.costume-details-rent-btn:disabled,
+.costume-details-buy-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .costume-details-note {
@@ -260,6 +451,7 @@
   margin: 0;
 }
 
+/* Tablet */
 @media (max-width: 850px) {
   .costume-details-layout {
     grid-template-columns: 1fr;
@@ -271,6 +463,7 @@
   }
 }
 
+/* Mobile */
 @media (max-width: 550px) {
   .costume-details-page {
     width: 94%;
@@ -297,5 +490,41 @@
   .costume-details-rent-btn,
   .costume-details-buy-btn {
     width: 100%;
+  }
+
+  .costume-combo-option {
+    padding: 14px;
+    padding-right: 42px;
+  }
+
+  .costume-combo-option-header {
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .costume-combo-option-price {
+    font-size: 16px;
+  }
+
+  .costume-combo-accessories {
+    gap: 9px;
+  }
+
+  .costume-combo-accessory {
+    width: 68px;
+  }
+
+  .costume-combo-accessory-image {
+    width: 58px;
+    height: 58px;
+  }
+
+  .costume-details-prices {
+    gap: 10px;
+  }
+
+  .costume-details-price-box {
+    flex: 1;
+    min-width: 125px;
   }
 }

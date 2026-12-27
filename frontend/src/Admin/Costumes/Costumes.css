@@ -691,3 +691,312 @@
   color: #fff;
 }
 
+/* =========================================
+   COSTUME COMBO CONFIGURATION
+========================================= */
+
+.admin-costume-combo-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 27px;
+  height: 27px;
+  padding: 0 7px;
+  border-radius: 20px;
+  background: #f5eee6;
+  color: #795333;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-costume-combos-section {
+  margin-top: 25px;
+  padding: 20px;
+  border: 1px solid #eadfd3;
+  border-radius: 11px;
+  background: #fffdfb;
+}
+
+.admin-costume-combos-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.admin-costume-combos-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: #49321f;
+  font-size: 17px;
+}
+
+.admin-costume-combos-heading h3 svg {
+  color: #805b39;
+}
+
+.admin-costume-combos-heading p {
+  margin: 0;
+  color: #81766c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-costume-add-combo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 9px 13px;
+  border: none;
+  border-radius: 7px;
+  background: #795333;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-costume-add-combo-btn:hover:not(:disabled) {
+  background: #5e3e25;
+}
+
+.admin-costume-add-combo-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-costume-no-combos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 25px 15px;
+  border: 1px dashed #d9c7b4;
+  border-radius: 9px;
+  background: #fffaf5;
+  color: #805b39;
+  text-align: center;
+}
+
+.admin-costume-no-combos span {
+  color: #594330;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-costume-no-combos small {
+  color: #8b7d70;
+  font-size: 11px;
+}
+
+.admin-costume-combo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.admin-costume-combo-card {
+  padding: 16px;
+  border: 1px solid #e9ded2;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.admin-costume-combo-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f0e9e2;
+}
+
+.admin-costume-combo-card-header h4 {
+  margin: 0;
+  color: #49321f;
+  font-size: 14px;
+}
+
+.admin-costume-remove-combo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid #e5baba;
+  border-radius: 6px;
+  background: #fff;
+  color: #bd4d4d;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.admin-costume-remove-combo-btn:hover {
+  background: #fff0f0;
+}
+
+.admin-costume-combo-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 17px;
+}
+
+.admin-costume-combo-accessories {
+  margin-top: 5px;
+}
+
+.admin-costume-accessory-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 5px;
+}
+
+.admin-costume-accessory-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #e9ded2;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-costume-accessory-option:hover {
+  border-color: #b18b5e;
+  background: #fffaf5;
+}
+
+.admin-costume-accessory-option.selected {
+  border-color: #987044;
+  background: #fbf5ed;
+}
+
+.admin-costume-accessory-option input {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  accent-color: #795333;
+  cursor: pointer;
+}
+
+.admin-costume-accessory-option input:disabled {
+  cursor: not-allowed;
+}
+
+.admin-costume-accessory-option img,
+.admin-costume-accessory-placeholder {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #f3ece4;
+}
+
+.admin-costume-accessory-placeholder {
+  display: grid;
+  place-items: center;
+  color: #967653;
+}
+
+.admin-costume-accessory-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-costume-accessory-info strong {
+  overflow: hidden;
+  color: #49321f;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-costume-accessory-info small {
+  margin: 0;
+  color: #81766c;
+  font-size: 10px;
+}
+
+.admin-costume-combo-price-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 11px;
+  border-radius: 7px;
+  background: #f5eee6;
+  color: #65472e;
+  font-size: 12px;
+}
+
+.admin-costume-combo-price-note svg {
+  flex-shrink: 0;
+  color: #805b39;
+}
+
+.admin-costume-combo-price-note strong {
+  color: #49321f;
+}
+
+.admin-costume-combo-policy {
+  margin: 15px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #eee5dc;
+  color: #81766c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.admin-costume-combo-notice {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid #ead8bd;
+  border-radius: 7px;
+  background: #fff9ef;
+  color: #795b35;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .admin-costume-combos-section {
+    padding: 14px;
+  }
+
+  .admin-costume-combos-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-costume-add-combo-btn {
+    width: 100%;
+  }
+
+  .admin-costume-combo-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-costume-accessory-options {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-costume-combo-card {
+    padding: 12px;
+  }
+}
+

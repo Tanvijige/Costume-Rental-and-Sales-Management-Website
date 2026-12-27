@@ -12,6 +12,7 @@ import {
   RefreshCw,
   ImagePlus,
   Star,
+  Layers,
 } from "lucide-react";
 
 import {
@@ -21,6 +22,11 @@ import {
   deleteCostume,
   COSTUMES_UPDATED_EVENT,
 } from "../../services/costumeService";
+
+import {
+  getAccessories,
+  ACCESSORIES_UPDATED_EVENT,
+} from "../../services/accessoryService";
 
 import "./Costumes.css";
 
@@ -35,6 +41,15 @@ const emptyForm = {
   availableQuantity: "",
   isRentAvailable: true,
   isSaleAvailable: true,
+  combos: [],
+};
+
+const createComboId = () => {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  return `combo-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 };
 
 // Read, resize and compress one image.
@@ -106,6 +121,7 @@ const processImage = (file) => {
 
 function Costumes() {
   const [costumes, setCostumes] = useState([]);
+  const [accessories, setAccessories] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [modalOpen, setModalOpen] = useState(false);
@@ -124,15 +140,31 @@ function Costumes() {
     }
   };
 
+  // Load accessories for combo configuration.
+  const loadAccessories = async () => {
+    try {
+      const data = await getAccessories();
+      setAccessories(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Error loading accessories:", error);
+      setAccessories([]);
+    }
+  };
+
   useEffect(() => {
     loadCostumes();
+    loadAccessories();
 
     window.addEventListener(COSTUMES_UPDATED_EVENT, loadCostumes);
+    window.addEventListener(ACCESSORIES_UPDATED_EVENT, loadAccessories);
     window.addEventListener("storage", loadCostumes);
+    window.addEventListener("storage", loadAccessories);
 
     return () => {
       window.removeEventListener(COSTUMES_UPDATED_EVENT, loadCostumes);
+      window.removeEventListener(ACCESSORIES_UPDATED_EVENT, loadAccessories);
       window.removeEventListener("storage", loadCostumes);
+      window.removeEventListener("storage", loadAccessories);
     };
   }, []);
 
@@ -185,7 +217,7 @@ function Costumes() {
   // Open Add modal.
   const openAddModal = () => {
     setEditingId(null);
-    setFormData({ ...emptyForm });
+    setFormData({ ...emptyForm, combos: [] });
     setModalOpen(true);
   };
 
@@ -202,6 +234,17 @@ function Costumes() {
       0,
       existingImages.indexOf(costume.image)
     );
+
+    const existingCombos = Array.isArray(costume.combos)
+      ? costume.combos.map((combo) => ({
+          id: combo.id || createComboId(),
+          name: combo.name || "",
+          accessoryIds: Array.isArray(combo.accessoryIds)
+            ? combo.accessoryIds.map(String)
+            : [],
+          rentalPrice: combo.rentalPrice ?? "",
+        }))
+      : [];
 
     setEditingId(costume.id);
 
@@ -222,6 +265,7 @@ function Costumes() {
 
       isRentAvailable: Boolean(costume.isRentAvailable),
       isSaleAvailable: Boolean(costume.isSaleAvailable),
+      combos: existingCombos,
     });
 
     setModalOpen(true);
@@ -234,6 +278,76 @@ function Costumes() {
     setFormData((previous) => ({
       ...previous,
       [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+
+  // Add a new combo.
+  const handleAddCombo = () => {
+    setFormData((previous) => ({
+      ...previous,
+      combos: [
+        ...previous.combos,
+        {
+          id: createComboId(),
+          name: "",
+          accessoryIds: [],
+          rentalPrice: "",
+        },
+      ],
+    }));
+  };
+
+  // Update a combo field.
+  const handleComboChange = (comboId, field, value) => {
+    setFormData((previous) => ({
+      ...previous,
+      combos: previous.combos.map((combo) =>
+        combo.id === comboId
+          ? { ...combo, [field]: value }
+          : combo
+      ),
+    }));
+  };
+
+  // Select or deselect an accessory in a combo.
+  const handleComboAccessoryChange = (
+    comboId,
+    accessoryId,
+    checked
+  ) => {
+    setFormData((previous) => ({
+      ...previous,
+      combos: previous.combos.map((combo) => {
+        if (combo.id !== comboId) return combo;
+
+        const currentIds = combo.accessoryIds.map(String);
+        const selectedId = String(accessoryId);
+
+        const updatedIds = checked
+          ? [...new Set([...currentIds, selectedId])]
+          : currentIds.filter((id) => id !== selectedId);
+
+        return {
+          ...combo,
+          accessoryIds: updatedIds,
+        };
+      }),
+    }));
+  };
+
+  // Remove a combo.
+  const handleRemoveCombo = (comboId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to remove this combo?"
+    );
+
+    if (!confirmed) return;
+
+    setFormData((previous) => ({
+      ...previous,
+      combos: previous.combos.filter(
+        (combo) => combo.id !== comboId
+      ),
     }));
   };
 
@@ -307,6 +421,50 @@ function Costumes() {
     });
   };
 
+  // Validate and prepare combo data.
+  const prepareCombos = () => {
+    const preparedCombos = [];
+
+    for (let index = 0; index < formData.combos.length; index += 1) {
+      const combo = formData.combos[index];
+      const comboNumber = index + 1;
+
+      if (!combo.name.trim()) {
+        alert(`Please enter a name for Combo ${comboNumber}.`);
+        return null;
+      }
+
+      if (!combo.accessoryIds.length) {
+        alert(
+          `Please select at least one accessory for "${combo.name}".`
+        );
+        return null;
+      }
+
+      const rentalPrice = Number(combo.rentalPrice);
+
+      if (
+        combo.rentalPrice === "" ||
+        !Number.isFinite(rentalPrice) ||
+        rentalPrice <= 0
+      ) {
+        alert(
+          `Please enter a valid rental price greater than ₹0 for "${combo.name}".`
+        );
+        return null;
+      }
+
+      preparedCombos.push({
+        id: combo.id || createComboId(),
+        name: combo.name.trim(),
+        accessoryIds: [...new Set(combo.accessoryIds.map(String))],
+        rentalPrice,
+      });
+    }
+
+    return preparedCombos;
+  };
+
   // Add or update costume.
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -320,6 +478,10 @@ function Costumes() {
       alert("Please wait until image uploads finish.");
       return;
     }
+
+    const preparedCombos = prepareCombos();
+
+    if (preparedCombos === null) return;
 
     const mainImage =
       formData.images[formData.mainImageIndex] ||
@@ -342,6 +504,9 @@ function Costumes() {
 
       isRentAvailable: formData.isRentAvailable,
       isSaleAvailable: formData.isSaleAvailable,
+
+      // Save combo configuration with the costume.
+      combos: preparedCombos,
     };
 
     // Initial stock is assigned only when creating a new costume.
@@ -415,6 +580,14 @@ function Costumes() {
 
   const formatPrice = (price) => {
     return `₹${Number(price || 0).toLocaleString("en-IN")}`;
+  };
+
+  const getAccessoryName = (accessoryId) => {
+    const accessory = accessories.find(
+      (item) => String(item.id) === String(accessoryId)
+    );
+
+    return accessory?.name || "Accessory no longer available";
   };
 
   return (
@@ -523,6 +696,7 @@ function Costumes() {
               <th>Sale Price</th>
               <th>Stock</th>
               <th>Availability</th>
+              <th>Combos</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -622,6 +796,14 @@ function Costumes() {
                     </td>
 
                     <td>
+                      <span className="admin-costume-combo-count">
+                        {Array.isArray(costume.combos)
+                          ? costume.combos.length
+                          : 0}
+                      </span>
+                    </td>
+
+                    <td>
                       <div className="admin-costume-actions">
                         <button
                           type="button"
@@ -647,7 +829,7 @@ function Costumes() {
               })
             ) : (
               <tr>
-                <td colSpan="7" className="admin-costumes-empty">
+                <td colSpan="8" className="admin-costumes-empty">
                   No costumes found.
                 </td>
               </tr>
@@ -868,6 +1050,218 @@ function Costumes() {
                 </div>
 
               </div>
+
+              {/* Costume Combos */}
+              <section className="admin-costume-combos-section">
+                <div className="admin-costume-combos-heading">
+                  <div>
+                    <h3>
+                      <Layers size={18} />
+                      Costume Combos
+                    </h3>
+                    <p>
+                      Create rental packages that include this costume
+                      and selected accessories.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="admin-costume-add-combo-btn"
+                    onClick={handleAddCombo}
+                    disabled={!formData.isRentAvailable}
+                    title={
+                      !formData.isRentAvailable
+                        ? "Enable costume rental to create combos"
+                        : "Add a combo"
+                    }
+                  >
+                    <Plus size={16} />
+                    Add Combo
+                  </button>
+                </div>
+
+                {!formData.isRentAvailable && (
+                  <p className="admin-costume-combo-notice">
+                    Enable "Available for Rent" to configure rental combos.
+                    Existing combos will be preserved.
+                  </p>
+                )}
+
+                {formData.isRentAvailable && accessories.length === 0 && (
+                  <p className="admin-costume-combo-notice">
+                    No accessories found. Add accessories in Inventory
+                    Management before creating combos.
+                  </p>
+                )}
+
+                {formData.combos.length === 0 ? (
+                  <div className="admin-costume-no-combos">
+                    <Layers size={24} />
+                    <span>No combos added for this costume.</span>
+                    <small>
+                      You can add options such as Basic and Complete.
+                    </small>
+                  </div>
+                ) : (
+                  <div className="admin-costume-combo-list">
+                    {formData.combos.map((combo, index) => (
+                      <div
+                        className="admin-costume-combo-card"
+                        key={combo.id}
+                      >
+                        <div className="admin-costume-combo-card-header">
+                          <h4>Combo {index + 1}</h4>
+
+                          <button
+                            type="button"
+                            className="admin-costume-remove-combo-btn"
+                            onClick={() => handleRemoveCombo(combo.id)}
+                            title="Remove combo"
+                          >
+                            <Trash2 size={15} />
+                            Remove
+                          </button>
+                        </div>
+
+                        <div className="admin-costume-combo-fields">
+                          <div className="admin-costume-form-field">
+                            <label>Combo Name *</label>
+                            <input
+                              type="text"
+                              value={combo.name}
+                              onChange={(event) =>
+                                handleComboChange(
+                                  combo.id,
+                                  "name",
+                                  event.target.value
+                                )
+                              }
+                              placeholder="e.g. Basic or Complete"
+                            />
+                          </div>
+
+                          <div className="admin-costume-form-field">
+                            <label>Combo Rental Price (₹) *</label>
+                            <input
+                              type="number"
+                              min="1"
+                              value={combo.rentalPrice}
+                              onChange={(event) =>
+                                handleComboChange(
+                                  combo.id,
+                                  "rentalPrice",
+                                  event.target.value
+                                )
+                              }
+                              placeholder="e.g. 550"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="admin-costume-form-field admin-costume-combo-accessories">
+                          <label>Included Accessories *</label>
+
+                          {accessories.length > 0 ? (
+                            <div className="admin-costume-accessory-options">
+                              {accessories.map((accessory) => {
+                                const accessoryId = String(accessory.id);
+                                const isSelected =
+                                  combo.accessoryIds
+                                    .map(String)
+                                    .includes(accessoryId);
+
+                                const canBeRented =
+                                  Boolean(accessory.isRentAvailable);
+
+                                return (
+                                  <label
+                                    key={accessory.id}
+                                    className={
+                                      isSelected
+                                        ? "admin-costume-accessory-option selected"
+                                        : "admin-costume-accessory-option"
+                                    }
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={isSelected}
+                                      disabled={
+                                        !canBeRented && !isSelected
+                                      }
+                                      onChange={(event) =>
+                                        handleComboAccessoryChange(
+                                          combo.id,
+                                          accessory.id,
+                                          event.target.checked
+                                        )
+                                      }
+                                    />
+
+                                    {accessory.image ||
+                                    accessory.images?.[0] ? (
+                                      <img
+                                        src={
+                                          accessory.image ||
+                                          accessory.images?.[0]
+                                        }
+                                        alt={accessory.name}
+                                      />
+                                    ) : (
+                                      <span className="admin-costume-accessory-placeholder">
+                                        <Package size={17} />
+                                      </span>
+                                    )}
+
+                                    <span className="admin-costume-accessory-info">
+                                      <strong>{accessory.name}</strong>
+                                      <small>
+                                        {canBeRented
+                                          ? `Available stock: ${Number(
+                                              accessory.availableStock ?? 0
+                                            )}`
+                                          : "Not available for rent"}
+                                      </small>
+                                    </span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <p className="admin-costume-combo-notice">
+                              Add accessories first to select them here.
+                            </p>
+                          )}
+
+                          <small>
+                            Select the accessories included in this combo.
+                            Accessories are included in the combo price and
+                            will not be charged as separate cart items.
+                          </small>
+                        </div>
+
+                        <div className="admin-costume-combo-price-note">
+                          <IndianRupee size={17} />
+                          <span>
+                            Refundable deposit:
+                            <strong>
+                              {" "}
+                              {formatPrice(combo.rentalPrice)}
+                            </strong>
+                            {" "} (same as combo rental price)
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <p className="admin-costume-combo-policy">
+                  Combo pricing is entered manually. The refundable deposit
+                  for a combo is equal to its full rental price, including
+                  the selected accessories.
+                </p>
+              </section>
 
               {/* Availability */}
               <div className="admin-costume-availability-options">
