@@ -1,3 +1,4 @@
+
 import {
   reserveBookingStock,
   releaseBookingReservation,
@@ -181,15 +182,6 @@ const getPaymentHistory = (booking) =>
 /**
  * Allocates a payment to the earliest instalments that still
  * have an outstanding balance.
- *
- * Example:
- * Instalment 1: ₹500 remaining
- * Instalment 2: ₹700 remaining
- * Payment: ₹800
- *
- * Allocation:
- * Instalment 1: ₹500
- * Instalment 2: ₹300
  */
 const allocatePurchasePayment = (
   amount,
@@ -240,10 +232,6 @@ const allocatePurchasePayment = (
 
 /**
  * Builds instalment progress from payment history.
- *
- * New payment records contain installmentAllocations.
- * Older records without allocations are automatically
- * distributed to the earliest unpaid instalments.
  */
 const getPurchaseInstallmentProgress = (
   booking,
@@ -316,7 +304,6 @@ const getPurchaseInstallmentProgress = (
           allocatedFromHistory += allocated;
         });
       } else {
-        // Backward compatibility for older payment records.
         let legacyAmount = getNumber(entry.amount);
 
         installments.forEach((item, index) => {
@@ -344,9 +331,6 @@ const getPurchaseInstallmentProgress = (
       }
     });
 
-  // Legacy order_payment records and old paidAmount values
-  // can contribute to purchasePaid without a purchase_payment
-  // history entry. Allocate that difference as well.
   let unallocatedPaid = Math.max(
     0,
     getNumber(purchasePaid) - allocatedFromHistory
@@ -415,8 +399,10 @@ const getPurchaseInstallmentProgress = (
   });
 };
 
-// COD eligibility is based on actual purchase item prices.
-// Shipping is not included in the ₹15,000 threshold.
+// ------------------------------------------
+// COD HELPERS
+// ------------------------------------------
+
 const isCODAllowedForBooking = (booking) => {
   const items = Array.isArray(booking?.items) ? booking.items : [];
 
@@ -1158,6 +1144,8 @@ export const createBooking = (bookingData) => {
         status: "order_placed",
         estimatedDelivery: null,
 
+        actualDeliveryDate: null,
+
         courier: {
           name: null,
           trackingNumber: null,
@@ -1292,6 +1280,30 @@ export const updateBookingStatus = async (
       }
     }
 
+    // ------------------------------------------
+    // NEW PAYMENT GATE: PREPARATION AND PACKING
+    // ------------------------------------------
+
+    const preparationStatuses = [
+      "preparing",
+      "packed",
+    ];
+
+    if (
+      preparationStatuses.includes(newStatus) &&
+      !isPendingCOD &&
+      paymentSummary.initialPaymentRemaining > 0
+    ) {
+      return {
+        success: false,
+        message: `The required initial payment of ₹${paymentSummary.initialPaymentRemaining.toLocaleString("en-IN")} must be received before preparation or packing can start. Please record the payment or update the payment arrangement.`,
+      };
+    }
+
+    // ------------------------------------------
+    // EXISTING PAYMENT GATE: DISPATCH/HANDOVER
+    // ------------------------------------------
+
     const dispatchStatuses = [
       "dispatched",
       "in_transit",
@@ -1328,6 +1340,14 @@ export const updateBookingStatus = async (
       deliveryTracking: {
         ...booking.deliveryTracking,
         status: newStatus,
+
+        // Record the actual delivery date only when
+        // the booking is marked as delivered.
+        actualDeliveryDate:
+          newStatus === "delivered"
+            ? booking.deliveryTracking?.actualDeliveryDate ||
+              timestamp
+            : booking.deliveryTracking?.actualDeliveryDate || null,
 
         trackingEvents: [
           ...(booking.deliveryTracking?.trackingEvents || []),
@@ -1840,8 +1860,6 @@ export const updateBookingPaymentSettings = (
         };
       }
 
-      // Do not allow parents to reduce an instalment below
-      // the amount already paid toward that specific instalment.
       const currentSummary = getBookingPaymentSummary(booking);
 
       const currentProgress = new Map(
@@ -2121,8 +2139,6 @@ export const recordBookingPayment = (bookingId, paymentData) => {
         };
       }
 
-      // Allocate the received amount to the earliest unpaid
-      // instalments. A payment can cover part or all of several.
       if (summary.purchasePaymentMode === "installments") {
         try {
           const progressMap = {};
@@ -2268,8 +2284,6 @@ export const recordBookingPayment = (bookingId, paymentData) => {
       description,
     };
 
-    // Save the instalment allocation with the payment record.
-    // This keeps the exact payment-to-instalment relationship.
     if (
       historyType === "purchase_payment" &&
       installmentAllocations.length > 0
@@ -2392,9 +2406,6 @@ const addCODPaymentHistory = (
       description: "Purchase amount collected through COD.",
     };
 
-    // COD is only allowed for purchase-only bookings.
-    // If the booking has an instalment plan, allocate the
-    // COD payment across its remaining instalments too.
     if (summary.purchasePaymentMode === "installments") {
       const progressMap = {};
 
@@ -2543,8 +2554,6 @@ export const updateBookingCODStatus = (
       },
     };
 
-    // Local COD: parents receive the cash directly.
-    // Record it as received when marked collected.
     if (
       mode === "local" &&
       newStatus === "collected" &&
@@ -2561,7 +2570,6 @@ export const updateBookingCODStatus = (
       if (!result.success) return result;
     }
 
-    // Courier COD: record payment only after courier settlement.
     if (
       mode === "courier" &&
       newStatus === "settled" &&
@@ -2612,11 +2620,190 @@ export const updateBookingCODStatus = (
 };
 
 // ------------------------------------------
+// UPDATE DELIVERY / COURIER DETAILS
+// ------------------------------------------
+
+export const updateBookingDeliveryDetails = (
+  bookingId,
+  details = {}
+) => {
+  try {
+    if (!bookingId) {
+      return {
+        success: false,
+        message: "Booking ID is required.",
+      };
+    }
+
+    const bookings = getBookings();
+
+    const bookingIndex = bookings.findIndex(
+      (booking) => getBookingId(booking) === String(bookingId)
+    );
+
+    if (bookingIndex === -1) {
+      return {
+        success: false,
+        message: "Booking not found.",
+      };
+    }
+
+    const booking = bookings[bookingIndex];
+
+    const currentDeliveryTracking =
+      booking.deliveryTracking || {};
+
+    const currentStatus =
+      currentDeliveryTracking.status || "order_placed";
+
+    if (["cancelled", "delivered"].includes(currentStatus)) {
+      return {
+        success: false,
+        message:
+          "Delivery details cannot be changed for a cancelled or delivered booking.",
+      };
+    }
+
+    const currentCourier =
+      currentDeliveryTracking.courier || {};
+
+    const courierName =
+      details.courierName !== undefined
+        ? String(details.courierName || "").trim()
+        : currentCourier.name || "";
+
+    const trackingNumber =
+      details.trackingNumber !== undefined
+        ? String(details.trackingNumber || "").trim()
+        : currentCourier.trackingNumber || "";
+
+    const trackingUrl =
+      details.trackingUrl !== undefined
+        ? String(details.trackingUrl || "").trim()
+        : currentCourier.trackingUrl || "";
+
+    const estimatedDeliveryDate =
+      details.estimatedDeliveryDate !== undefined
+        ? String(details.estimatedDeliveryDate || "").trim()
+        : details.estimatedDelivery !== undefined
+          ? String(details.estimatedDelivery || "").trim()
+          : currentDeliveryTracking.estimatedDelivery || "";
+
+    const deliveryNote = String(
+      details.deliveryNote || ""
+    ).trim();
+
+    // Validate tracking URL.
+    if (trackingUrl) {
+      try {
+        const parsedUrl = new URL(trackingUrl);
+
+        if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+          throw new Error("Invalid protocol");
+        }
+      } catch {
+        return {
+          success: false,
+          message:
+            "Enter a valid tracking URL beginning with http:// or https://.",
+        };
+      }
+    }
+
+    // Validate estimated delivery date.
+    let estimatedDelivery = null;
+
+    if (estimatedDeliveryDate) {
+      const parsedDate = new Date(estimatedDeliveryDate);
+
+      if (Number.isNaN(parsedDate.getTime())) {
+        return {
+          success: false,
+          message: "Enter a valid estimated delivery date.",
+        };
+      }
+
+      estimatedDelivery = parsedDate.toISOString();
+    }
+
+    const timestamp = new Date().toISOString();
+
+    const updatedBooking = {
+      ...booking,
+
+      deliveryTracking: {
+        ...currentDeliveryTracking,
+
+        status: currentStatus,
+
+        // Keep courier information in the original nested schema.
+        courier: {
+          ...currentCourier,
+          name: courierName || null,
+          trackingNumber: trackingNumber || null,
+          trackingUrl: trackingUrl || null,
+        },
+
+        // Keep estimated delivery in its original field.
+        estimatedDelivery,
+
+        // Preserve the actual delivery date if it already exists.
+        actualDeliveryDate:
+          currentDeliveryTracking.actualDeliveryDate || null,
+
+        // Preserve all previous tracking events.
+        trackingEvents: [
+          ...(currentDeliveryTracking.trackingEvents || []),
+          {
+            status: currentStatus,
+            title: "Delivery Details Updated",
+            description:
+              deliveryNote ||
+              "Courier and delivery tracking details were updated.",
+            timestamp,
+            source: "admin",
+          },
+        ],
+      },
+    };
+
+    bookings[bookingIndex] = updatedBooking;
+
+    if (!saveBookings(bookings)) {
+      return {
+        success: false,
+        message: "Unable to save delivery details.",
+      };
+    }
+
+    return {
+      success: true,
+      booking: updatedBooking,
+      message: "Delivery details saved successfully.",
+    };
+  } catch (error) {
+    console.error("Error updating delivery details:", error);
+
+    return {
+      success: false,
+      message:
+        error.message || "Unable to update delivery details.",
+    };
+  }
+};
+// ------------------------------------------
 // CANCEL BOOKING
 // ------------------------------------------
 
-export const cancelBooking = async (bookingId, reason) => {
+export const cancelBooking = async (bookingId, reason = "") => {
   try {
+    if (!bookingId) {
+      return {
+        success: false,
+        message: "Booking ID is required.",
+      };
+    }
+
     const bookings = getBookings();
 
     const bookingIndex = bookings.findIndex(
@@ -2633,8 +2820,19 @@ export const cancelBooking = async (bookingId, reason) => {
     const booking = bookings[bookingIndex];
 
     const currentStatus =
-      booking.deliveryTracking?.status || "order_placed";
+      booking.deliveryTracking?.status ||
+      booking.status ||
+      "order_placed";
 
+    // Prevent duplicate cancellation.
+    if (isBookingCancelled(booking)) {
+      return {
+        success: false,
+        message: "This booking has already been cancelled.",
+      };
+    }
+
+    // Cancellation is allowed only before preparation starts.
     const allowedStatuses = ["order_placed", "confirmed"];
 
     if (!allowedStatuses.includes(currentStatus)) {
@@ -2645,32 +2843,43 @@ export const cancelBooking = async (bookingId, reason) => {
       };
     }
 
-    if (booking.cancellation?.isCancelled) {
+    const cancellationReason = String(reason || "").trim();
+
+    if (!cancellationReason) {
       return {
         success: false,
-        message: "This booking is already cancelled.",
+        message: "Please provide a cancellation reason.",
       };
     }
 
-    const inventoryStatus = getBookingInventoryStatus(bookingId);
+    // Release reserved inventory for confirmed bookings.
+    if (currentStatus === "confirmed") {
+      const inventoryResult = await releaseBookingReservation(booking);
 
-    if (inventoryStatus?.status === "reserved") {
-      await releaseBookingReservation(booking);
+      if (inventoryResult?.success === false) {
+        return {
+          success: false,
+          message:
+            inventoryResult.message ||
+            "Unable to release reserved inventory. Booking was not cancelled.",
+        };
+      }
     }
 
-    const cancellationTime = new Date().toISOString();
+    const timestamp = new Date().toISOString();
 
     const updatedBooking = {
       ...booking,
 
       cancellation: {
+        ...(booking.cancellation || {}),
         isCancelled: true,
-        reason,
-        cancelledAt: cancellationTime,
+        reason: cancellationReason,
+        cancelledAt: timestamp,
       },
 
       deliveryTracking: {
-        ...booking.deliveryTracking,
+        ...(booking.deliveryTracking || {}),
         status: "cancelled",
 
         trackingEvents: [
@@ -2678,8 +2887,8 @@ export const cancelBooking = async (bookingId, reason) => {
           {
             status: "cancelled",
             title: "Booking Cancelled",
-            description: `Customer cancelled the booking. Reason: ${reason}`,
-            timestamp: cancellationTime,
+            description: `Booking cancelled by customer. Reason: ${cancellationReason}`,
+            timestamp,
             source: "customer",
           },
         ],
@@ -2688,23 +2897,17 @@ export const cancelBooking = async (bookingId, reason) => {
 
     bookings[bookingIndex] = updatedBooking;
 
-    const saved = saveBookings(bookings);
-
-    if (!saved) {
-      if (inventoryStatus?.status === "reserved") {
-        await reserveBookingStock(booking);
-      }
-
+    if (!saveBookings(bookings)) {
       return {
         success: false,
-        message: "Unable to save cancellation.",
+        message: "Unable to save booking cancellation.",
       };
     }
 
     return {
       success: true,
       booking: updatedBooking,
-      message: "Your booking has been cancelled successfully.",
+      message: "Booking cancelled successfully.",
     };
   } catch (error) {
     console.error("Error cancelling booking:", error);
@@ -2712,8 +2915,7 @@ export const cancelBooking = async (bookingId, reason) => {
     return {
       success: false,
       message:
-        error.message ||
-        "Something went wrong while cancelling your booking.",
+        error.message || "Something went wrong while cancelling the booking.",
     };
   }
 };

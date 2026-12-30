@@ -142,17 +142,6 @@ const saveInventoryChanges = (
    BOOKING LINE HELPERS
 --------------------------------- */
 
-/*
- * A booking can contain:
- * 1. A normal costume rental or purchase.
- * 2. An accessory rental or purchase.
- * 3. A costume combo, where each combo accessory is rented
- *    along with the costume.
- *
- * Repeated costume/accessory IDs are combined to avoid double
- * processing the same inventory record.
- */
-
 const getBookingLines = (booking) => {
   if (!Array.isArray(booking?.items) || booking.items.length === 0) {
     throw new Error("This booking does not contain any items.");
@@ -217,7 +206,6 @@ const getBookingLines = (booking) => {
       mode,
     });
 
-    // Combo accessories are additional rental inventory.
     if (mode === "rent" && Array.isArray(item.comboAccessoryIds)) {
       item.comboAccessoryIds.forEach((accessoryId) => {
         if (!accessoryId) return;
@@ -272,6 +260,14 @@ const getLineStock = (line, costumes, accessories) => {
   return getStock(record);
 };
 
+/*
+ * IMPORTANT:
+ * Multiple booking lines can refer to the same physical item.
+ * For example, one costume may be rented and purchased in the same booking.
+ *
+ * Previously, the second update could overwrite the first update.
+ * This helper now combines the individual stock changes before saving.
+ */
 const createInventoryUpdates = (
   lines,
   costumes,
@@ -282,29 +278,61 @@ const createInventoryUpdates = (
   const accessoryChanges = new Map();
 
   lines.forEach((line) => {
-    const stock = getLineStock(line, costumes, accessories);
+    const record = getLineRecord(line, costumes, accessories);
+    const stock = getStock(record);
     const changes = getChanges(line, stock);
 
-    if (line.itemType === "accessory") {
-      const id = String(line.accessoryId ?? line.id);
-      accessoryChanges.set(id, changes);
-    } else {
-      const id = String(line.costumeId ?? line.id);
-      costumeChanges.set(id, changes);
+    const id = String(
+      line.itemType === "accessory"
+        ? line.accessoryId ?? line.id
+        : line.costumeId ?? line.id
+    );
+
+    const targetMap =
+      line.itemType === "accessory"
+        ? accessoryChanges
+        : costumeChanges;
+
+    if (!targetMap.has(id)) {
+      targetMap.set(id, {
+        originalStock: stock,
+        deltas: {},
+      });
     }
+
+    const entry = targetMap.get(id);
+
+    Object.entries(changes).forEach(([field, newValue]) => {
+      const delta = newValue - stock[field];
+
+      entry.deltas[field] =
+        (entry.deltas[field] || 0) + delta;
+    });
   });
 
-  const updatedCostumes = costumes.map((costume) => {
-    const changes = costumeChanges.get(String(costume.id));
+  const getCombinedChanges = (entry) => {
+    const changes = {};
 
-    return changes ? applyStock(costume, changes) : costume;
+    Object.entries(entry.deltas).forEach(([field, delta]) => {
+      changes[field] = entry.originalStock[field] + delta;
+    });
+
+    return changes;
+  };
+
+  const updatedCostumes = costumes.map((costume) => {
+    const entry = costumeChanges.get(String(costume.id));
+
+    return entry
+      ? applyStock(costume, getCombinedChanges(entry))
+      : costume;
   });
 
   const accessoryChangesList = Array.from(
     accessoryChanges.entries()
-  ).map(([accessoryId, changes]) => ({
+  ).map(([accessoryId, entry]) => ({
     accessoryId,
-    changes,
+    changes: getCombinedChanges(entry),
   }));
 
   return {
@@ -508,16 +536,28 @@ export const reserveBookingStock = async (booking) => {
 
   const lines = getBookingLines(booking);
   const costumes = await getCostumes();
-  const accessories = getAccessories();
+  const accessories = await getAccessories();
 
-  // Validate all costume and accessory lines before changing anything.
+  // Validate combined quantities for each physical item.
+  const requiredStock = new Map();
+
   lines.forEach((line) => {
     const record = getLineRecord(line, costumes, accessories);
+    const key = `${line.itemType}:${line.id}`;
+
+    requiredStock.set(key, {
+      record,
+      quantity:
+        (requiredStock.get(key)?.quantity || 0) + line.quantity,
+    });
+  });
+
+  requiredStock.forEach(({ record, quantity }) => {
     const stock = getStock(record);
 
-    if (stock.availableStock < line.quantity) {
+    if (stock.availableStock < quantity) {
       throw new Error(
-        `Insufficient available stock for ${record.name}. Available: ${stock.availableStock}, requested: ${line.quantity}.`
+        `Insufficient available stock for ${record.name}. Available: ${stock.availableStock}, requested: ${quantity}.`
       );
     }
   });
@@ -574,9 +614,8 @@ export const releaseBookingReservation = async (booking) => {
   }
 
   const costumes = await getCostumes();
-  const accessories = getAccessories();
+  const accessories = await getAccessories();
 
-  // Validate all reserved quantities first.
   transaction.lines.forEach((line) => {
     const stock = getLineStock(line, costumes, accessories);
 
@@ -638,7 +677,7 @@ export const handoverBookingStock = async (booking) => {
   }
 
   const costumes = await getCostumes();
-  const accessories = getAccessories();
+  const accessories = await getAccessories();
 
   transaction.lines.forEach((line) => {
     const stock = getLineStock(line, costumes, accessories);
@@ -692,14 +731,6 @@ export const handoverBookingStock = async (booking) => {
 
 /* --------------------------------
    RECORD RENTAL RETURN
-
-   Costume return:
-   { costumeId, returnedQuantity, damagedQuantity, missingQuantity }
-
-   Accessory return:
-   { accessoryId, returnedQuantity, damagedQuantity, missingQuantity }
-
-   itemType is optional for backward compatibility.
 --------------------------------- */
 
 export const recordRentalReturn = async (bookingId, returnItems) => {
@@ -716,7 +747,7 @@ export const recordRentalReturn = async (bookingId, returnItems) => {
   }
 
   const costumes = await getCostumes();
-  const accessories = getAccessories();
+  const accessories = await getAccessories();
 
   const returnMap = new Map();
 
@@ -767,7 +798,6 @@ export const recordRentalReturn = async (bookingId, returnItems) => {
 
   const updatedLines = transaction.lines.map((line) => ({
     ...line,
-    // Older transactions contain costume lines without itemType.
     itemType: line.itemType || "costume",
   }));
 
@@ -810,7 +840,6 @@ export const recordRentalReturn = async (bookingId, returnItems) => {
     });
   }
 
-  // Validate all physical rented quantities before updating stock.
   for (const change of changesByItem.values()) {
     const record =
       change.itemType === "accessory"
@@ -834,10 +863,12 @@ export const recordRentalReturn = async (bookingId, returnItems) => {
   const accessoryChanges = new Map();
 
   changesByItem.forEach((change) => {
-    const stock =
+    const record =
       change.itemType === "accessory"
-        ? getStock(findAccessory(accessories, change.id))
-        : getStock(findCostume(costumes, change.id));
+        ? findAccessory(accessories, change.id)
+        : findCostume(costumes, change.id);
+
+    const stock = getStock(record);
 
     const stockChanges = {
       rentedStock: stock.rentedStock - change.returned,

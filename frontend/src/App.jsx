@@ -33,7 +33,7 @@ import AdminCostumes from "./Admin/Costumes/Costumes";
 import Categories from "./Admin/Categories/Categories";
 import Inventory from "./Admin/Inventory/Inventory";
 import PaymentDashboard from "./Admin/Payments/PaymentDashboard";
-
+// import Deliveries from "./Admin/Deliveries/Deliveries";
 // Handles scrolling when the URL changes.
 function ScrollToSection() {
   const location = useLocation();
@@ -135,10 +135,8 @@ function App() {
             <Route path="inventory" element={<Inventory />} />
 
             {/* Payment Management */}
-            <Route
-              path="payments"
-              element={<PaymentDashboard />}
-            />
+            <Route path="payments" element={<PaymentDashboard />} />
+            {/* <Route path="deliveries" element={<Deliveries />} /> */}
           </Route>
         </Routes>
       </BrowserRouter>
